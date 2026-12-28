@@ -10,12 +10,12 @@ The rule is a **policy, not a fixed file list**: a project root may contain only
 
 | Category | Allowed examples |
 |---|---|
-| Entry docs | `README.md`, `README.<lang>.md`, `HANDOFF.md`, `LICENSE*`, `COPYING`, `NOTICE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CODEOWNERS`, `CITATION.cff` |
-| Agent entry files (shared, intentional) | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.fkillignore` |
+| Entry docs | `README.md`, `README.<lang>.md`, `HANDOFF.md`, `LICENSE*`, `COPYING`, `NOTICE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CODEOWNERS`, `CITATION.cff`, `llms.txt` |
+| Agent entry files (shared, intentional) | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QODER.md`, `CURSOR.md`, `WINDSURF.md`, `COPILOT.md`, `SKILL.md`, `.cursorrules`, `.fkillignore` |
 | Git / editor / tool dotfiles | `.gitignore`, `.gitattributes`, `.gitmodules`, `.editorconfig`, `.nvmrc`, `.node-version`, `.python-version`, `.tool-versions`, `.ruby-version`, `.env.example`, `.env.sample`, `.prettierrc*`, `.eslintrc*`, `.dockerignore`, `.npmrc`, `.yarnrc*`, `.golangci.yml`, `.pre-commit-config.yaml`, `.coveragerc`, `.flake8`, `.pylintrc`, `.ruff.toml` |
 | Dependency manifests & locks | `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `yarn.lock`, `bun.lockb`, `deno.json`, `requirements*.txt`, `pyproject.toml`, `setup.py`, `setup.cfg`, `Pipfile`, `poetry.lock`, `uv.lock`, `environment.yml`, `go.mod`, `go.sum`, `go.work`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `pubspec.yaml`, `composer.json`, `Gemfile`, `pom.xml`, `build.gradle(.kts)`, `settings.gradle(.kts)`, `build.sbt`, `deps.edn`, `mix.exs`, `Package.swift`, `Podfile`, `*.csproj`, `*.sln`, `global.json`, `nuget.config` |
-| Build / tool / CI / platform configs | `tsconfig*.json`, `jsconfig.json`, `*.config.{js,cjs,mjs,ts,json,yaml}` (vite, webpack, rollup, next, nuxt, astro, svelte, tailwind, postcss, eslint, prettier, jest, vitest, playwright, cypress, storybook, babel, electron, prisma, drizzle, commitlint, lint-staged…), `Makefile`, `justfile`, `Taskfile.yml`, `Rakefile`, `CMakeLists.txt`, `CMakePresets.json`, `meson.build`, `conanfile.*`, `vcpkg.json`, `configure.ac`, `Dockerfile*`, `Containerfile`, `docker-compose*.yml`, `compose.yml`, `docker-bake.hcl`, `Procfile`, `Jenkinsfile`, `azure-pipelines.yml`, `appveyor.yml`, `.travis.yml`, `vercel.json`, `netlify.toml`, `fly.toml`, `render.yaml`, `railway.json`, `serverless.yml`, `skaffold.yaml`, `Chart.yaml`, `values.yaml`, `kustomization.yaml`, `pulumi.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `angular.json`, `biome.json`, `melos.yaml`, `analysis_options.yaml` |
-| Framework-required entry files | `index.html`, `manage.py`, `app.py`, `main.py`, `server.js`, `index.js`, `main.go`, `Main.cs`, `gradlew`, `config.ru`, `wsgi.py`, `asgi.py` |
+| Build / tool / CI / platform configs | `tsconfig*.json`, `jsconfig.json`, `*.config.{js,cjs,mjs,ts,json,yaml}` (vite, webpack, rollup, next, nuxt, astro, svelte, tailwind, postcss, eslint, prettier, jest, vitest, playwright, cypress, storybook, babel, electron, prisma, drizzle, commitlint, lint-staged…), `Makefile`, `justfile`, `Taskfile.yml`, `Rakefile`, `CMakeLists.txt`, `CMakePresets.json`, `meson.build`, `conanfile.*`, `vcpkg.json`, `configure.ac`, `Dockerfile*`, `Containerfile`, `docker-compose*.yml`, `compose.yml`, `docker-bake.hcl`, `Procfile`, `Jenkinsfile`, `azure-pipelines.yml`, `appveyor.yml`, `.travis.yml`, `vercel.json`, `netlify.toml`, `fly.toml`, `render.yaml`, `railway.json`, `serverless.yml`, `skaffold.yaml`, `Chart.yaml`, `values.yaml`, `kustomization.yaml`, `pulumi.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `angular.json`, `biome.json`, `melos.yaml`, `analysis_options.yaml`, `<tool>-config.js` (gatsby, rollup, …), `*.properties` (`local.properties`, `system.properties`, `sonar-project.properties`), `web.config`, `appsettings*.json`, `conftest.py`, `mkdocs.yml`, `_config.yml`, `firebase.json`, `wrangler.toml`, `book.toml`, `runtime.txt` |
+| Framework-required entry files | `index.html`, `manage.py`, `app.py`, `main.py`, `server.js`, `index.js`, `main.go`, `Main.cs`, `Program.cs`, `Startup.cs`, `lambda_function.py`, `gradlew`, `config.ru`, `wsgi.py`, `asgi.py` |
 
 Root **directories** are not restricted by name (source layout is up to the ecosystem), but scratch/backup/debug drawers (`tmp/`, `*_baseline/`, `debug/`, `other/`) and build output are still findings wherever they appear.
 
@@ -186,7 +186,7 @@ Write this **before** the first build, test run or debug session, and keep it al
 Thumbs.db
 desktop.ini
 ehthumbs.db
-*~$*
+~$*
 *conflicted copy*
 .idea/
 .vscode/*
@@ -208,7 +208,10 @@ bower_components/
 .venv/
 .venv*/
 venv/
-env/
+# `/env/` is the virtualenv convention. Anchoring protects `src/env/`, but a
+# real root-level `env` package would still be ignored - negate it (`!env/`) or
+# rename the package if the project genuinely has one.
+/env/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -258,9 +261,13 @@ pnpm-debug.log*
 *~
 
 # --- build output / packaging ---
+# Never write `build*/`: that glob also matches a source directory named
+# `builder/` or `buildsystem/`, which silently keeps real code out of git.
+# Spell the variants out instead.
 dist/
 build/
-build*/
+build[0-9]*/
+build[-_]*/
 out/
 release/
 target/
@@ -310,7 +317,6 @@ tests/artifacts/
 wandb/
 mlruns/
 lightning_logs/
-outputs/
 *.ckpt
 *.pt
 *.pth
@@ -319,14 +325,20 @@ outputs/
 *.gguf
 
 # --- runtime data ---
+# Root-anchored on purpose: an unanchored `data/` also matches `src/data/`, and
+# an unanchored `models/` also matches a Django `app/models/` package - both of
+# them real source. Un-anchor (drop the leading `/`) only in a monorepo where
+# every sub-project owns its own copy, and re-check with `git check-ignore -v`.
 *.sqlite
 *.sqlite3
 *.db
 *.db-*
-data/
-.runtime/
-uploads/
-models/
+/data/
+/.runtime/
+/uploads/
+/models/
+/datasets/
+/outputs/
 
 # --- secrets ---
 .env
@@ -341,6 +353,25 @@ models/
 *.jks
 *.keystore
 *.ppk
+# Re-include *public* certificates only (R10: a public cert is not a secret, a
+# private key always is). Never negate a private-key name.
+!cert.pem
+!ca.pem
+!cacert.pem
+!chain.pem
+!fullchain.pem
+
+# --- optional: uncomment only what this project really produces ---
+# A blanket rule that can also match source is worse than no rule at all: it
+# hides files from git silently. Verify with `git check-ignore -v <path>`.
+# .NET / C#:      bin/  obj/  .vs/  *.user  TestResults/
+# Java / Gradle:  .gradle/  *.class
+#                 (never blanket-ignore *.jar - the Gradle/Maven wrapper jar and
+#                  committed fixtures must stay tracked)
+# Android:        local.properties  *.keystore  *-release.jks
+# C / C++:        *.o  *.obj  *.a  *.so  compile_commands.json
+# Python:         *.egg-info/  .eggs/  pip-wheel-metadata/
+# Node:           .pnpm-store/  .yarn/
 ```
 
 **Important**: `.gitignore` only affects **untracked** files. Already committed junk must be untracked explicitly:
@@ -353,6 +384,7 @@ git status --porcelain -z            # machine-safe status (handles weird names)
 
 Further rules of thumb:
 
+- **An over-broad rule is worse than a missing one.** A missing rule shows up as noise in `git status`; an over-broad rule silently drops real source and nobody notices until the file is lost. Avoid prefix globs (`build*/` matches `builder/`, `dist*/` matches `distortion/`) and avoid leaving a generic directory name unanchored (`data/`, `models/`, `env/`, `bin/`, `out/`, `release/`, `outputs/`) when that name could also be a source directory — anchor it (`/data/`) or spell out the real path. After writing or editing rules, prove they hit only what you meant: `git check-ignore -v src/data/helper.py builder/x.js app/models/user.py` — any output means the rule is too wide. Review the whole effect with `git status --ignored`.
 - Negation cannot re-include a file whose **parent directory** is ignored: ignore `dir/*` and then `!dir/keep.txt`, not `dir/` + `!dir/keep.txt`.
 - Personal-only ignores (editor state, local scratch, one-off tools) belong in `.git/info/exclude`, not in the shared `.gitignore`.
 - Never use `git clean -fdx` to "tidy up": it deletes ignored runtime data (databases, `.env`, uploads) without asking. Preview with `git clean -ndx` and delete selectively, or quarantine to `.trash/`.
@@ -539,6 +571,8 @@ See [HANDOFF.md](HANDOFF.md). New projects go under `apps/` / `services/` / `pac
 
 `python scripts/fkill_audit.py <path> [--json] [--max-examples N] [--fail-on never|high|medium|low]`
 
+- **Requires Python 3.8+ and `git` on `PATH`; no third-party packages.** `python3` / `py -3` work the same way. If Python is unavailable, the tool is optional — fall back to the manual commands in the takeover protocol (`git status --porcelain -z`, `git ls-files`, `git ls-files -ci --exclude-standard`, `git count-objects -vH`) plus the checklists in this file.
+- **The script lives in the skill directory, not in the project being audited.** Pass the project as the `path` argument and reference the script by its installed location, e.g. `python ~/.qoder/skills/fkill/scripts/fkill_audit.py /path/to/project` (PowerShell: `python "$HOME\.qoder\skills\fkill\scripts\fkill_audit.py" D:\proj`). The `scripts/` folder must stay intact — the entry point imports its three siblings from its own directory.
 - Read-only: filesystem + git metadata (`ls-files`, `status`, `count-objects`, `rev-parse`). It never writes, moves or deletes.
 - Works on a repo root or on a sub-directory of a repo (git checks are scoped to the target; the report says so).
 - Honors `.fkillignore` (see 1.1); prints a line when a config file was loaded.
@@ -555,7 +589,10 @@ Finding categories by severity:
 
 Two behaviors worth knowing so the report reads correctly:
 
-- **Non-git folder**: when the target has no `.git`, only filesystem rules run and a `no_vcs` (LOW) finding says so — history / tracked-junk / ignored-but-tracked are not assessed. The other rules still apply; consider `git init`.
+- **Non-git folder**: when the target has no `.git`, only filesystem rules run and a `no_vcs` (LOW) finding says so — history / tracked-junk / ignored-but-tracked are not assessed. Every filesystem rule still applies, including stale entry-doc references (`docs_stale_refs`) and missing README/HANDOFF (`project_docs`); consider `git init`.
 - **Foreign trees are trusted, not audited file by file**: vendored sources, bundled toolchains (`python310/`, `jdk-*/`, `ghidra_*/`, virtualenvs, `node_modules/`) and embedded `.git` clones are treated as one unit — reported once as a heavy / embedded dir, and their per-file names, binaries and credential-named samples (a bundled `cacert.pem`, an SDK's `image.py`) are suppressed. A genuine `.env` and a real leaked private key still surface as HIGH everywhere.
+- **Data zones are content, not clutter**: inside `data/`, `uploads/`, `assets/`, `models/`, `datasets/`, `fixtures/`, `testdata/` a database, archive or weight file is what the placement table puts there, so it is not reported as `large_binaries`. Anything *tracked* in git is still checked by the index rules.
+- **Pruned does not mean invisible**: caches, build-tool state, virtualenvs, experiment output and local model copies are not walked file by file, but their on-disk footprint is measured and reported as `heavy_dirs` (and summed in the header line), because ignored bytes still cost disk, backup, sync and index time.
+- **Private modules are not throwaway scripts**: `_version.py`, `_compat.py` and other `_`-prefixed modules inside a package (a directory holding `__init__.py`) are exempt from `oneoff_scripts`; `_probe.py` at the root is not.
 
 Every finding is a **review list, not a delete order**: heuristics produce false positives (a legitimate `debug/` module, a vendored tree, fixtures with fake credentials). Report, confirm, then act — see workflow-and-exceptions.md.

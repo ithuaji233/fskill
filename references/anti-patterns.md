@@ -1,8 +1,8 @@
 # Anti-Patterns Catalogue
 
-This is fkill's master list of symptoms (28 categories), distilled from read-only surveys of real AI-assisted development workspaces: a multi-service repo with ~50 top-level directories, 19,000 tracked files, a 1 GB `.git` and tens of GB of residue; reverse-engineering / mobile-analysis folders with bundled JDK/Ghidra/Python toolchains; and ordinary single-project folders — **many of which were not git repositories at all**. All example names below are generic illustrations, not real project paths.
+This is fkill's master list of symptoms (29 categories), distilled from read-only surveys of real AI-assisted development workspaces: a multi-service repo with ~50 top-level directories, 19,000 tracked files, a 1 GB `.git` and tens of GB of residue; reverse-engineering / mobile-analysis folders with bundled JDK/Ghidra/Python toolchains; and ordinary single-project folders — **many of which were not git repositories at all**. All example names below are generic illustrations, not real project paths.
 
-Rough grouping: **1-8** where things are put, **9-14** naming / docs / repo boundaries / process, **15-24** what shows up only in the git index, on disk, in agent workflows or inside file content, **25-28** gaps found in localized, non-git and RE workspaces.
+Rough grouping: **1-8** where things are put, **9-14** naming / docs / repo boundaries / process, **15-24** what shows up only in the git index, on disk, in agent workflows or inside file content, **25-29** gaps found in localized, non-git and RE workspaces, plus ignore rules that silently drop source.
 
 Severity: **[H]** high (security / size / irreversible risk), **[M]** medium (maintainability), **[L]** low (polish / conventions).
 
@@ -206,7 +206,7 @@ Severity: **[H]** high (security / size / irreversible risk), **[M]** medium (ma
 - Handoff docs not updated; successors cannot find entry points, commands or deployment locations
 - Tracked junk and `.gitignore` stay inconsistent for months
 
-**Prevention**: Phase 3 delivery gate + `python scripts/fkill_audit.py .` + update `HANDOFF.md`.
+**Prevention**: Phase 3 delivery gate + `python <skill-dir>/scripts/fkill_audit.py .` + update `HANDOFF.md`.
 
 ---
 
@@ -316,7 +316,7 @@ Severity: **[H]** high (security / size / irreversible risk), **[M]** medium (ma
 
 **Impact**: `git status` stops working as a delivery gate; junk keeps getting committed by `git add -A`; secrets sneak in.
 
-**Prevention**: R11; write the baseline `.gitignore` at scaffold time (layout-and-naming.md); after adding rules run `git ls-files -ci --exclude-standard` and `git rm -r --cached` for what is already tracked; keep the ignore list aligned with the project's actual output names.
+**Prevention**: R11; write the baseline `.gitignore` at scaffold time (layout-and-naming.md); after adding rules run `git ls-files -ci --exclude-standard` and `git rm -r --cached` for what is already tracked; keep the ignore list aligned with the project's actual output names. Beware the opposite failure too — rules so wide that they swallow real source (#29), which is far more expensive than this noise.
 
 ---
 
@@ -397,3 +397,17 @@ Severity: **[H]** high (security / size / irreversible risk), **[M]** medium (ma
 **Impact**: the entry point is unreadable, diffs are huge, and the information a successor actually needs (layout, commands, ports, do-not-touch) is buried under history.
 
 **Prevention**: R9; keep the entry doc a table of contents, split topic sections into `docs/` (and, for server operations, into the server root `.md` linked from `HANDOFF.md`); the auditor flags root `.md`/`.txt` entry docs past a size threshold as `docs_sprawl`.
+
+---
+
+## 29. Over-broad ignore rules silently dropping source [H]
+
+**Symptoms**
+- A prefix glob meant for build output: `build*/` — which also matches a source directory named `builder/`, `buildsystem/` or `buildtools/`; likewise `dist*/` matching `distortion/`, `out*/` matching `outbox/`
+- Generic directory names left unanchored, so they match at **every** level: `data/` swallowing `src/data/`, `models/` swallowing a Django `app/models/` package, `env/` swallowing a Python package named `env`, `bin/` swallowing a project's own `bin/` scripts, `release/` swallowing a `release/` folder of release notes and scripts
+- Blanket extension rules that also cover files the project needs: `*.pem` ignoring a public CA bundle the container build depends on, `*.jar` ignoring the Gradle/Maven wrapper jar, `*.log` ignoring a committed changelog named `*.log`
+- The result is invisible: `git add -A` reports nothing, `git status` stays clean, and the file simply never exists in the repository
+
+**Impact**: real source code, configs and required assets are silently never committed. The project builds on the author's machine and fails on every fresh clone; the loss is discovered weeks later, and the missing file may be unrecoverable. Far worse than the noise an incomplete ignore list causes.
+
+**Prevention**: R11; anchor generic names with a leading `/` (`/data/`, `/models/`, `/bin/`), spell out build variants instead of globbing (`build[0-9]*/`, `build[-_]*/`), and re-include required files explicitly (`!cert.pem`, `!gradle/wrapper/gradle-wrapper.jar`). Anchoring only fixes the **nested** case: `/env/` still ignores a root-level `env` package, so negate it (`!env/`) or rename the package when the project genuinely has one. After writing or editing any rule, prove it only hits what you meant: `git check-ignore -v src/data/helper.py builder/x.js app/models/user.py` — **any** output means the rule is too wide. Review the full effect with `git status --ignored`, and confirm a fresh clone builds (`git clone <repo> /tmp/verify && build`) before delivery.

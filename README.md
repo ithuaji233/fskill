@@ -18,7 +18,7 @@ AI agents write code fast — and leave a trail behind: temp and baseline folder
 
 ## Anti-patterns covered
 
-The full catalogue (28 categories, with symptoms, impact and prevention) lives in [references/anti-patterns.md](references/anti-patterns.md):
+The full catalogue (29 categories, with symptoms, impact and prevention) lives in [references/anti-patterns.md](references/anti-patterns.md):
 
 1. Root directory as a dumping ground
 2. Leftover scratch / baseline / backup directories
@@ -48,6 +48,7 @@ The full catalogue (28 categories, with symptoms, impact and prevention) lives i
 26. Scratch hidden behind a leading dot (`.probe.ps1`, `.analysis_out.txt`)
 27. A working folder with no git, or a loose wrapper of unrelated projects
 28. Oversized entry document acting as a wiki (a 400 KB+ README)
+29. Over-broad `.gitignore` rules silently dropping source (`build*/` also matching `builder`, an unanchored `data/` also matching a nested source folder)
 
 ## Repository layout
 
@@ -59,7 +60,7 @@ fkill/
 ├── LICENSE                           # MIT
 ├── .gitignore
 ├── references/
-│   ├── anti-patterns.md              # Complete anti-pattern catalogue (28 categories)
+│   ├── anti-patterns.md              # Complete anti-pattern catalogue (29 categories)
 │   ├── layout-and-naming.md          # Allowlist policy, .fkillignore, layout templates per
 │   │                                 # ecosystem, .gitignore baseline, naming, doc templates,
 │   │                                 # rename protocol, platform notes, audit reference
@@ -99,6 +100,8 @@ git clone https://github.com/ithuaji233/fskill <project>/.qoder/skills/fkill
 
 > The repository root *is* the skill folder — `SKILL.md` sits at the top level, so clone/copy it directly into the `skills/` directory.
 
+> **Repo name vs skill name**: the GitHub repository is `fskill`, the skill itself is `fkill` (`name: fkill` in the frontmatter). Clone it into a directory called `fkill` as shown above — agents resolve the skill by its frontmatter name and by the folder name, not by the repository name.
+
 ## Usage
 
 Once installed, the skill triggers automatically whenever an agent creates, moves, renames or deletes files in a project. You can also invoke it explicitly:
@@ -111,20 +114,30 @@ Once installed, the skill triggers automatically whenever an agent creates, move
 
 ### Audit script
 
+Requires **Python 3.8+** and `git` on `PATH`; no third-party packages.
+
 ```bash
+# from inside the skill directory (or this repo)
 python scripts/fkill_audit.py <path>
-python scripts/fkill_audit.py <path> --json
-python scripts/fkill_audit.py <path> --max-examples 5
-python scripts/fkill_audit.py <path> --fail-on high      # CI / delivery gate (exit 1 on HIGH)
+
+# from anywhere else - the script lives in the SKILL directory, not in the
+# project you are auditing, so pass both paths
+python ~/.qoder/skills/fkill/scripts/fkill_audit.py /path/to/project
 ```
 
-The script is **read-only** (filesystem + git metadata only: `ls-files`, `status`, `count-objects`, `rev-parse`). It can audit a repo root or a single sub-directory (git checks are scoped automatically), and it never writes, moves or deletes anything.
+```powershell
+python "$HOME\.qoder\skills\fkill\scripts\fkill_audit.py" D:\proj --json
+python "$HOME\.qoder\skills\fkill\scripts\fkill_audit.py" D:\proj --max-examples 5
+python "$HOME\.qoder\skills\fkill\scripts\fkill_audit.py" D:\proj --fail-on high   # CI / delivery gate (exit 1 on HIGH)
+```
+
+The script is **read-only** (filesystem + git metadata only: `ls-files`, `status`, `count-objects`, `rev-parse`). It can audit a repo root or a single sub-directory (git checks are scoped automatically), and it never writes, moves or deletes anything. Keep the `scripts/` folder intact — the entry point imports its three sibling modules from its own directory, which is why it runs correctly from any working directory.
 
 Findings by severity:
 
 - **HIGH** — secrets tracked in git, credential literals in tracked text files, secret-like files (in any language, e.g. `服务器密码` / `凭证`; public certs excluded), ignored-but-tracked files, accident/junk names (working tree *or* index, including localized `副本` / `新建文件夹`), missing `.gitignore`
-- **MEDIUM** — scratch/backup/debug drawers, root clutter (repo and sub-project roots), temp/log/crash files (including hidden dotfile scratch like `.probe.ps1`), one-off scripts, scattered tests, build sprawl, heavy ignored dirs, binaries/archives/databases, large tracked files, embedded repos, tracked junk, huge `.git`
-- **LOW** — zero-byte leftovers, doc sprawl and near-duplicates (including oversized entry docs), stale doc references, directory naming, lockfile conflicts, orphan manifests, OS junk, escaping symlinks, incomplete `.gitignore`, case collisions, multi-project workspace, missing sub-project docs, dirty tree, no-git folder (`no_vcs`, filesystem checks only)
+- **MEDIUM** — scratch/backup/debug drawers, root clutter (repo and sub-project roots), temp/log/crash files (including hidden dotfile scratch like `.probe.ps1`), one-off scripts, scattered tests, build sprawl, heavy ignored dirs (caches, build state, virtualenvs, local model copies), binaries/archives/databases outside data zones, large tracked files, embedded repos, tracked junk, huge `.git`
+- **LOW** — zero-byte leftovers, doc sprawl and near-duplicates (including oversized entry docs), stale doc references (git or no git), directory naming, lockfile conflicts, orphan manifests, OS junk, escaping symlinks, incomplete `.gitignore`, case collisions, multi-project workspace, project roots missing README/HANDOFF, dirty tree, no-git folder (`no_vcs`, filesystem checks only)
 
 ### Project exceptions: `.fkillignore`
 
@@ -149,7 +162,7 @@ Never use it to hide scratch, logs, build output, secrets or accident files — 
 | All known anti-patterns with symptoms and fixes | [references/anti-patterns.md](references/anti-patterns.md) |
 | Allowlist policy, `.fkillignore`, layout templates, `.gitignore` baseline, naming, templates, platform notes | [references/layout-and-naming.md](references/layout-and-naming.md) |
 | Takeover protocol, safe cleanup order, risk levels, report template, exception matrix, Q&A | [references/workflow-and-exceptions.md](references/workflow-and-exceptions.md) |
-| Automated read-only audit | `python scripts/fkill_audit.py <path>` |
+| Automated read-only audit | `python <skill-dir>/scripts/fkill_audit.py <path>` (`<skill-dir>` = where fkill is installed) |
 
 Core workflow for every task: **Survey (project root vs repo root, HANDOFF / README / git status / conventions) → Plan placement → Implement (no destructive shortcuts) → Delivery gate → Update HANDOFF**.
 

@@ -26,12 +26,12 @@ build/
 out/
 coverage/
 
-# --- runtime data ---
+# --- runtime data (anchored: an unanchored `data/` also matches `src/data/`) ---
 *.sqlite
 *.sqlite3
 *.db
-data/
-.runtime/
+/data/
+/.runtime/
 
 # --- Python ---
 __pycache__/

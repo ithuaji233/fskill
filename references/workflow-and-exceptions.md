@@ -84,10 +84,10 @@ Check every item; the task is not done until all pass:
 - [ ] No password, key, token, `.env`, private key, connection string, production data or real-user screenshot written into any file or commit
 - [ ] Dependencies, build output, binaries, large files (>5MB), datasets and model weights are not committed; exactly one lockfile per package manager
 - [ ] No embedded `.git` directories; submodules/worktrees declared in `.gitmodules` and documented
-- [ ] `.gitignore` up to date; already-tracked junk untracked with `git rm -r --cached`; `git ls-files -ci --exclude-standard` returns nothing unexpected
+- [ ] `.gitignore` up to date; already-tracked junk untracked with `git rm -r --cached`; `git ls-files -ci --exclude-standard` returns nothing unexpected; and no rule is so wide that it silently swallows source (`git check-ignore -v` on your own source dirs — any hit is a bug)
 - [ ] README/HANDOFF references still resolve; docs updated (layout, commands, conventions, do-not-touch list)
 - [ ] Background processes stopped, ports released, temp databases and downloaded artifacts removed
-- [ ] `python scripts/fkill_audit.py . --fail-on high` reports no HIGH findings (or every remaining one is reported to the user with a reason)
+- [ ] `python <skill-dir>/scripts/fkill_audit.py . --fail-on high` reports no HIGH findings (or every remaining one is reported to the user with a reason)
 
 ### Phase 4 Handoff
 
@@ -103,8 +103,10 @@ Check every item; the task is not done until all pass:
 
 ### Step 1 Read-Only Survey
 
+`<skill-dir>` below is where the fkill skill is installed (e.g. `~/.qoder/skills/fkill`), **not** the project being audited. The `git` commands are the fallback when Python is unavailable — they need nothing but git.
+
 ```bash
-python scripts/fkill_audit.py <path> --max-examples 6      # or --json for tooling
+python <skill-dir>/scripts/fkill_audit.py <path> --max-examples 6   # or --json for tooling
 git status --porcelain -z | tr '\0' '\n' | wc -l           # PowerShell: (git status --porcelain).Count
 git ls-files | wc -l
 git ls-files -ci --exclude-standard | wc -l                # ignored-but-tracked
@@ -112,7 +114,7 @@ git count-objects -vH                                      # repo weight
 ```
 
 ```powershell
-python scripts/fkill_audit.py <path> --max-examples 6
+python "$HOME\.qoder\skills\fkill\scripts\fkill_audit.py" <path> --max-examples 6
 (git status --porcelain).Count
 (git ls-files).Count
 (git ls-files -ci --exclude-standard).Count
@@ -196,7 +198,7 @@ Output this to the user, **do not start cleaning directly**:
 ### Step 5 Safe Cleanup Order (after confirmation)
 
 1. **Freeze the baseline** (Step 2) and re-verify nothing changed since the audit.
-2. **Add `.gitignore` rules** covering the project's *actual* output names, plus the baseline groups; add `.fkillignore` entries (with comments) for accepted exceptions.
+2. **Add `.gitignore` rules** covering the project's *actual* output names, plus the baseline groups; add `.fkillignore` entries (with comments) for accepted exceptions. Then prove no new rule swallows real source: `git check-ignore -v` on a few genuine source paths (one under `src/`, one named `data/…`, `models/…`, `env/…`, `bin/…`) must print **nothing** — any hit means the rule is too wide (anchor it or spell out the variant) and would silently lose code.
 3. **Untrack already-tracked junk**: `git rm -r --cached <paths>` (local files kept); verify with `git ls-files -ci --exclude-standard`; commit as its own change.
 4. **Remove accident files from the index**: entries with junk or control-character names, dangling deletions, zero-byte redirect targets (`git rm --cached` + delete locally).
 5. **Secrets first, deletion second**: list every leaked path, tell the user to rotate, then untrack; history purge (`git filter-repo` / BFG) only on explicit approval, with collaborators warned and a fresh clone afterwards.
@@ -207,7 +209,7 @@ Output this to the user, **do not start cleaning directly**:
 10. **Handle vendored / embedded trees**: move reference clones out of the repo (or into gitignored `vendor-ref/` with `.git` removed), or declare real submodules; never reorganize third-party internals.
 11. **Only then move / rename code paths**: full reference search (code, configs, CI, docs, server configs, symlinks, absolute paths) -> update references -> `git mv` -> build / test / smoke-check -> record the mapping in `HANDOFF.md`.
 12. **Prune empty shells**: delete empty directories; move abandoned projects to `archive/` with a status note in the workspace README.
-13. **Verify and commit per category**: re-run `python scripts/fkill_audit.py .`, run build/tests, confirm `git status` is clean and explainable, then commit each cleanup category separately (secrets/history work in its own commit or branch).
+13. **Verify and commit per category**: re-run `python <skill-dir>/scripts/fkill_audit.py .`, run build/tests, confirm `git status` is clean and explainable, then commit each cleanup category separately (secrets/history work in its own commit or branch). After any `.gitignore` change, also verify a **fresh clone** builds — that is the only check that catches source silently dropped by an over-broad rule.
 14. **Hand off**: record results, untouched items, residual risks and the next cleanup candidates in `HANDOFF.md`.
 
 ### Step 6 Long-Term Discipline After Takeover
@@ -301,3 +303,9 @@ A: Fix the doc in the same task (`docs_stale_refs`): remove or update the refere
 
 **Q: The user asks for something that violates a rule (e.g. "just put the script at the root").**
 A: Comply — user instructions win — then record the exception in HANDOFF (and in `.fkillignore` if the audit would keep flagging it). Do not silently "improve" the requested layout afterwards.
+
+**Q: A whole source directory vanished from git after I added `.gitignore` rules.**
+A: An over-broad rule (anti-pattern #29). Find it with `git check-ignore -v <a-file-in-that-dir>` — the output names the rule and its line number. Typical causes: a prefix glob (`build*/` matching `builder/`), an unanchored generic name (`data/` matching `src/data/`, `models/` matching `app/models/`, `env/` matching a package named `env`), or a blanket extension rule (`*.pem` covering a public CA bundle, `*.jar` covering the Gradle wrapper). Narrow the rule (anchor with a leading `/`, or spell out `build[0-9]*/`), add an explicit negation for the file you need (`!gradle/wrapper/gradle-wrapper.jar`), then `git add` the recovered files and verify a fresh clone builds.
+
+**Q: `python scripts/fkill_audit.py` reports that the file does not exist.**
+A: The auditor ships with the skill, not with the project being audited. Call it by its installed path — `python ~/.qoder/skills/fkill/scripts/fkill_audit.py <project>` (PowerShell: `python "$HOME\.qoder\skills\fkill\scripts\fkill_audit.py" D:\proj`). Keep the skill's `scripts/` folder intact: the entry point imports its three sibling modules from its own directory, so it works from any working directory. If Python is not installed at all, skip the tool and use the git commands in Step 1 plus the delivery-gate checklist — the rules do not depend on the script.

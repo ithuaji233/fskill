@@ -13,7 +13,7 @@ import re
 import subprocess
 from collections import OrderedDict
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 # --------------------------------------------------------------------------- #
 # Directory classification
@@ -38,11 +38,31 @@ RELAXED_ZONES = {
     ".tmp", ".dbg", ".trash", "logs", "archive", "legacy", "vendor",
     "vendor-ref", "third_party", "testdata", "fixtures",
 }
-# Data / media trees where numeric or dated directory names are legitimate.
+# Data / media trees where numeric or dated directory names are legitimate, and
+# where a binary/database/model file is expected content rather than a committed
+# build artifact (the placement table sends runtime data and model copies here).
 DATA_ZONES = {
     "assets", "static", "public", "media", "uploads", "upload", "images",
     "img", "files", "data", "downloads", "exports", "testdata", "fixtures",
     "samples", "sample", "photos", "storage", "blobs", "local_assets",
+    "models", "weights", "checkpoints", "datasets",
+}
+# Heavy local copies the placement table keeps out of git. Pruned from the walk
+# (they can hold millions of files) but still measured: "ignored is not free".
+# Anything *tracked* inside them is still reported by the git-index checks.
+DATA_PRUNE_ZONES = {"models", "weights", "checkpoints", "datasets"}
+# Pruned directories worth measuring even though nothing in them is committed:
+# caches, build-tool state, virtualenvs and experiment output eat disk, backup,
+# cloud-sync and IDE-index time. node_modules/, __pycache__/, .git/ and IDE dirs
+# are deliberately absent - flagging them on every project would be pure noise.
+HEAVY_PRUNE_DIRS = {
+    "coverage", "htmlcov", ".next", ".nuxt", ".output", ".svelte-kit", ".astro",
+    ".angular", ".cache", ".parcel-cache", ".turbo", ".sass-cache", ".vercel",
+    ".netlify", "deriveddata", "pods", "carthage", ".gradle", ".cxx",
+    ".externalnativebuild", ".dart_tool", ".pub-cache", ".terraform",
+    ".serverless", ".aws-sam", ".tox", ".nox", ".eggs", "site-packages",
+    "playwright-report", "test-results", ".lighthouseci", ".runtime",
+    "ephemeral", "wandb", "mlruns", "lightning_logs",
 }
 
 SKIP_DIR_RE = re.compile(
@@ -116,10 +136,14 @@ HIDDEN_SCRATCH_RE = re.compile(
 ROOT_DOC_RE = re.compile(
     r"^(readme|handoff|license|licence|copying|notice|patents|changelog|changes"
     r"|history|contributing|code[_-]of[_-]conduct|security|authors|contributors"
-    r"|citation|codeowners|version|agents|claude|gemini|skill)([\w.+-]*)"
-    r"(\.(md|txt|rst|adoc|html?))?$", re.I)
+    r"|citation|codeowners|version|llms"
+    # agent / AI entry files: every tool ships its own root markdown name
+    r"|agents|claude|gemini|skill|qoder|trae|windsurf|copilot|cursor|codex"
+    r"|aider|continue)([\w.+-]*)"
+    r"(\.(md|txt|rst|adoc|mdx|html?|cff))?$", re.I)
 ROOT_ENTRY_RE = re.compile(
-    r"^(index|main|app|server|cli|entry|manage|bot|wsgi|asgi|run|start)"
+    r"^(index|main|app|server|cli|entry|manage|bot|wsgi|asgi|run|start"
+    r"|program|startup|lambda_function)"
     r"\.(py|js|mjs|cjs|ts|tsx|jsx|go|rs|rb|php|java|kt|kts|c|cc|cpp|cs|html|sh|bat|ps1)$", re.I)
 ROOT_CONFIG_RES = [re.compile(p, re.I) for p in [
     r"^tsconfig(\..+)?\.json$",
@@ -160,6 +184,20 @@ ROOT_CONFIG_RES = [re.compile(p, re.I) for p in [
     r"^(config\.ru|chart\.yaml|values\.ya?ml|kustomization\.ya?ml)$",
     r"^index\.html?$",
     r"^(version|notice|authors|codeowners)$",
+    # --- files that legitimately sit at the root of a real project ---
+    # .NET / Java / Android / Sonar / Heroku property + config files
+    r"^[a-z0-9][a-z0-9._+-]*\.properties$",
+    r"^web\.config$",
+    r"^appsettings(\.[\w-]+)?\.json$",
+    # pytest root plugin file
+    r"^conftest\.py$",
+    # "<tool>-config.js" as well as "<tool>.config.js" (gatsby-, rollup-, ...)
+    r"^[a-z0-9][a-z0-9._+-]*[-.]config\.(js|cjs|mjs|ts|json|ya?ml|toml)$",
+    # static-site / docs generators and PaaS manifests
+    r"^(_config|mkdocs|readthedocs|sls|vercel)\.ya?ml$",
+    r"^(firebase|now)\.json$",
+    r"^(book|wrangler|dprint|deno)\.toml$",
+    r"^(runtime|system)\.txt$",
 ]]
 
 # --------------------------------------------------------------------------- #
@@ -172,7 +210,10 @@ WEIRD_NAME_RE = re.compile(
     # "screenshot" prefix ("Screen Shot 2024-...", "screenshot_001.png"). This
     # deliberately does NOT match code modules such as screenshots.js.
     r"|^screen ?shot[ _\-]*\d.*\.(png|jpe?g|webp|gif|bmp|heic|tiff)$"
-    r"|^image\d*(\.[a-z0-9]{1,10})?$"
+    # Generic image names only when the file really is an image (or has no
+    # extension at all). `image.py` / `image.ts` / `image.go` are ordinary code
+    # modules and must not be reported as HIGH accident names.
+    r"|^image\d*(\.(png|jpe?g|webp|gif|bmp|heic|tiff|svg|ico))?$"
     # "new text document" / "new folder" / "untitled" + localized equivalents
     # (Chinese), each allowing trailing digits and a real extension
     # (.txt/.docx/...) -- the junk almost always carries one.
@@ -197,8 +238,19 @@ OS_JUNK_RE = re.compile(
     r"^(thumbs\.db|desktop\.ini|\.ds_store|ehthumbs\.db|\._.*|~\$.*"
     r"|.*conflicted copy.*|.*\(conflicted.*\))$", re.I)
 ONEOFF_RE = re.compile(r"^_(?!_)[^/]+$")
-ONEOFF_SAFE = {"_app", "_document", "_error", "_layout", "_middleware",
-               "_not-found", "_variables", "_slug_", "_id_"}
+ONEOFF_SAFE = {
+    # Next.js / Nuxt / SvelteKit special files
+    "_app", "_document", "_error", "_layout", "_middleware", "_not-found",
+    "_slug_", "_id_", "_variables", "_headers", "_redirects",
+    # Idiomatic "private module" names. A leading underscore marks an internal
+    # module in Python / Go / Rust ecosystems (and `_version.py` is generated by
+    # setuptools-scm), so these are not throwaway scripts. Files with these
+    # names are exempt everywhere; other `_x.py` files inside a package (a
+    # directory holding `__init__.py`) are exempt too - see Auditor.check_file.
+    "_version", "_compat", "_typing", "_types", "_constants", "_exceptions",
+    "_errors", "_internal", "_private", "_util", "_utils", "_helpers",
+    "_logging", "_deprecation", "_vendor",
+}
 CHECK_SCRIPT_RE = re.compile(
     r"^(check|verify|debug|diag|probe|tmp|temp|smoke|sanity)_[a-z0-9_.-]+"
     r"\.(py|js|mjs|cjs|ts|sh|ps1|bat|exp|rb|php|go)$", re.I)
@@ -214,6 +266,10 @@ BINARY_EXTS = {
     ".so", ".dylib", ".obj", ".o", ".a", ".class", ".jar", ".war", ".apk", ".aab",
     ".ipa", ".whl", ".pyz", ".dmg", ".pkg", ".deb", ".rpm", ".msi", ".bin",
     ".pyd", ".node", ".aar",
+    # model weights / serialized tensors (R6 keeps these out of git)
+    ".ckpt", ".pt", ".pth", ".onnx", ".safetensors", ".gguf", ".h5", ".pb",
+    ".tflite", ".mlmodel", ".mlpackage", ".npy", ".npz", ".parquet", ".arrow",
+    ".feather", ".orc",
 }
 DATA_EXTS = {".sqlite", ".sqlite3", ".db", ".mdb", ".accdb"}
 DOC_EXTS = {".md", ".txt", ".rst", ".adoc"}
@@ -280,6 +336,15 @@ PUBLIC_CERT_RE = re.compile(
     r"|certificate|cert|chain|fullchain|bundle|rootca|root-ca|intermediate"
     r"|ca|root|pub|public)([^a-z]|$)", re.I)
 PRIVATE_HINT_RE = re.compile(r"(key|private|secret|passwd|password|pwd)", re.I)
+# Design-system token files contain the word "token" but are not credentials.
+# Exempting the *name* is safe: real credentials inside such a file are still
+# caught by the content scanner (secrets_content). Only the plural bare form is
+# exempt - a file named exactly `token.json` is far more likely to be a cached
+# credential, so it stays reported.
+BENIGN_TOKEN_NAME_RE = re.compile(
+    r"^(tokens|design[-_]?tokens?|theme[-_]?tokens?|style[-_]?tokens?"
+    r"|ui[-_]?tokens?|brand[-_]?tokens?|color[-_]?tokens?)$", re.I)
+BENIGN_TOKEN_EXT_RE = re.compile(r"\.(json|jsonc|ya?ml|toml|css|scss|less)$", re.I)
 SECRET_NAME_EXT_RE = re.compile(
     r"\.(md|txt|json|ya?ml|ini|conf|cfg|env|csv|log|xlsx?|docx?|pem|key|p12|pfx"
     r"|jks|keystore|ppk|kdbx)$", re.I)
@@ -348,8 +413,8 @@ CATEGORY_META = OrderedDict([
                          "Tests belong in the owning project's tests/ (or ecosystem convention).")),
     ("build_sprawl", ("MEDIUM", "Multiple parallel build / output directories",
                       "Keep one canonical gitignored output directory; use flags instead of copies.")),
-    ("heavy_dirs", ("MEDIUM", "Generated / scratch / log directories eating large disk space",
-                     "Ignored is not free: prune build output, logs and scratch regularly.")),
+    ("heavy_dirs", ("MEDIUM", "Generated / cached / scratch / data directories eating large disk space",
+                     "Ignored is not free: prune build output, caches, logs, scratch and local model copies.")),
     ("large_binaries", ("MEDIUM", "Archives / binaries / database files inside the source tree",
                         "Do not commit build artifacts, archives or runtime databases.")),
     ("tracked_large", ("MEDIUM", "Large files (>5MB) tracked by git",
@@ -382,8 +447,8 @@ CATEGORY_META = OrderedDict([
                           "Case-only duplicates break on case-insensitive filesystems.")),
     ("multi_project", ("LOW", "Workspace holds several sub-projects",
                        "One repo per project, or an explicit monorepo layout with workspace docs.")),
-    ("project_docs", ("LOW", "Sub-projects missing README or HANDOFF",
-                      "Every sub-project needs its own README and handoff doc.")),
+    ("project_docs", ("LOW", "Project roots missing README or HANDOFF",
+                      "Every project root - the audited one and each sub-project - needs its own README and handoff doc.")),
     ("no_vcs", ("LOW", "No git repository at this level",
                 "Only filesystem checks ran (history / tracked-junk / ignored-but-tracked not assessed). "
                 "Hygiene rules still apply; consider `git init` for rollback, history and the delivery gate.")),
@@ -419,6 +484,8 @@ def is_secret_name(name: str) -> bool:
             return True
         return not PUBLIC_CERT_RE.search(low)
     stem = os.path.splitext(low)[0]
+    if BENIGN_TOKEN_NAME_RE.match(stem) and BENIGN_TOKEN_EXT_RE.search(low):
+        return False
     if SECRET_NAME_RE.search(stem):
         ext = os.path.splitext(low)[1]
         # A credential keyword (any language) is enough for a doc/config file, or

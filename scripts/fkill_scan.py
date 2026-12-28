@@ -24,11 +24,13 @@ from fkill_rules import (
     COPY_NAME_RE,
     CRASH_FILE_RE,
     DATA_EXTS,
+    DATA_PRUNE_ZONES,
     DATA_ZONES,
     DEBUG_DIR_RE,
     DOC_EXTS,
     DOC_REF_OK_RE,
     DOC_REF_RE,
+    HEAVY_PRUNE_DIRS,
     JS_LOCKFILES,
     JUNK_DIR_RE,
     MANIFESTS,
@@ -219,7 +221,8 @@ class Auditor(GitChecksMixin):
 
     # -- file checks -------------------------------------------------------- #
 
-    def check_file(self, rel: str, name: str, size: int, in_script_dir: bool):
+    def check_file(self, rel: str, name: str, size: int, in_script_dir: bool,
+                   in_package: bool = False):
         if self.config.is_ignored(rel):
             return
         low = name.lower()
@@ -248,10 +251,16 @@ class Auditor(GitChecksMixin):
             self.note("zero_byte", rel)
         if TEMP_FILE_RE.search(name) or CRASH_FILE_RE.match(name) or is_hidden_scratch(name):
             self.note("temp_files", rel)
-        if ext in BINARY_EXTS or ext in DATA_EXTS:
+        # A database / archive / model file inside a data zone (data/, uploads/,
+        # models/, fixtures/, ...) is exactly what the placement table puts
+        # there, so it is content rather than a committed build artifact.
+        if (ext in BINARY_EXTS or ext in DATA_EXTS) and not self.in_data_zone(rel):
             self.note("large_binaries", rel)
         stem = os.path.splitext(name)[0]
-        if ONEOFF_RE.match(name) and stem.lower() not in ONEOFF_SAFE:
+        # A leading underscore marks a private module in most ecosystems; only
+        # read it as a throwaway script when it is not part of a package.
+        private_module = in_package and ext == ".py"
+        if ONEOFF_RE.match(name) and stem.lower() not in ONEOFF_SAFE and not private_module:
             if ext in (".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".ps1", ".bat",
                        ".cmd", ".txt", ".exp", ".sql", ".md"):
                 self.note("oneoff_scripts", rel)
@@ -343,6 +352,10 @@ class Auditor(GitChecksMixin):
             dirnames[:] = self.filter_dirs(dirpath, rel_dir, dirnames)
 
             in_script_dir = any(p.lower() in SCRIPT_DIRS for p in rel_dir.split("/")) if rel_dir else False
+            names_low = {f.lower() for f in filenames}
+            # A directory holding __init__.py is a Python package: `_x.py` files
+            # in it are private modules, not throwaway scripts.
+            in_package = "__init__.py" in names_low
             for f in filenames:
                 full = os.path.join(dirpath, f)
                 rel_file = (rel_dir + "/" + f) if rel_dir else f
@@ -350,10 +363,10 @@ class Auditor(GitChecksMixin):
                     size = os.path.getsize(full)
                 except OSError:
                     size = 0
-                self.check_file(rel_file, f, size, in_script_dir)
+                self.check_file(rel_file, f, size, in_script_dir, in_package)
 
-            self.collect_evidence(filenames, dir_names_low, build_siblings)
-            self.check_dir_level(rel_dir, filenames)
+            self.collect_evidence(filenames, names_low, dir_names_low, build_siblings)
+            self.check_dir_level(rel_dir, filenames, names_low)
 
     def filter_dirs(self, dirpath: str, rel_dir: str, dirnames: list) -> list:
         keep = []
@@ -367,7 +380,18 @@ class Auditor(GitChecksMixin):
                 continue
             if self.config.is_ignored(rel_child, is_dir=True):
                 continue
-            if low in SKIP_DIRS or SKIP_DIR_RE.match(d) or looks_like_venv(full_child, d):
+            venv = looks_like_venv(full_child, d)
+            skip_re = bool(SKIP_DIR_RE.match(d))
+            if low in SKIP_DIRS or skip_re or venv:
+                # Nothing here is ever committed, but it still costs disk,
+                # backup, sync and index time - measure the ones that get big.
+                if low in HEAVY_PRUNE_DIRS or skip_re or venv:
+                    self.size_heavy(rel_child, full_child, "ignored cache / build state")
+                continue
+            if low in DATA_PRUNE_ZONES:
+                # Local model / dataset copies live outside git by design:
+                # prune the walk, report the footprint, leave the files alone.
+                self.size_heavy(rel_child, full_child, "local models / datasets")
                 continue
             if low in ALLOWED_SCRATCH:
                 self.size_heavy(rel_child, full_child, "scratch / logs")
@@ -400,8 +424,7 @@ class Auditor(GitChecksMixin):
         elif " " in d or d != d.rstrip(" ."):
             self.note("naming_dirs", rel_child + "/  (space / trailing char)")
 
-    def collect_evidence(self, filenames, dir_names_low, build_siblings):
-        names_low = {f.lower() for f in filenames}
+    def collect_evidence(self, filenames, names_low, dir_names_low, build_siblings):
         if names_low & MANIFESTS:
             self.evidence["manifest"] = True
         if build_siblings or any(os.path.splitext(f)[1].lower() in SOURCE_EXTS for f in filenames):
@@ -412,8 +435,7 @@ class Auditor(GitChecksMixin):
                 or {"data", ".runtime"} & dir_names_low:
             self.evidence["data"] = True
 
-    def check_dir_level(self, rel_dir: str, filenames):
-        names_low = {f.lower() for f in filenames}
+    def check_dir_level(self, rel_dir: str, filenames, names_low: set):
         locks = names_low & JS_LOCKFILES
         if len(locks) >= 2:
             self.note("lockfile_conflict", f"{rel_dir or '.'}/{{{', '.join(sorted(locks))}}}")
@@ -496,8 +518,13 @@ class Auditor(GitChecksMixin):
     # -- document checks ---------------------------------------------------- #
 
     def check_docs(self):
-        docs = [f for f in self.root_docs
-                if os.path.getsize(os.path.join(self.root, f)) < 4 * 1024 * 1024]
+        docs = []
+        for f in self.root_docs:
+            try:
+                if os.path.getsize(os.path.join(self.root, f)) < 4 * 1024 * 1024:
+                    docs.append(f)
+            except OSError:
+                continue
         for i in range(len(docs)):
             for j in range(i + 1, len(docs)):
                 a, b = docs[i], docs[j]
@@ -541,12 +568,46 @@ class Auditor(GitChecksMixin):
 
     def check_structure(self):
         """Structure checks that must run even without git (nested repos,
-        sub-projects, and the no-version-control advisory)."""
+        sub-projects, entry docs, stale references, no-version-control advisory)."""
         for rel in self.nested_repos:
             self.note("nested_repos", f"{rel}/  (embedded git repo)")
         self.check_projects()
-        if not self.has_git and self.stats.get("files", 0) > 0:
-            self.note("no_vcs", self.root)
+        self.check_root_docs()
+        if not self.has_git:
+            if self.stats.get("files", 0) > 0:
+                self.note("no_vcs", self.root)
+            # No index to cross-check against, but a reference to a path that
+            # does not exist on disk is still a fact worth reporting.
+            self.check_docs_refs(set())
+
+    def check_root_docs(self):
+        """R9: the audited root is a project root, so it needs entry docs too."""
+        if not self._looks_like_project_root():
+            return
+        try:
+            entries = {e.lower() for e in os.listdir(self.root)}
+        except OSError:
+            return
+        missing = []
+        if not any(e.startswith("readme") for e in entries):
+            missing.append("README")
+        if not any(e.startswith("handoff") for e in entries):
+            missing.append("HANDOFF")
+        if missing:
+            self.note("project_docs", f"./  (missing {' + '.join(missing)})")
+
+    def _looks_like_project_root(self) -> bool:
+        """Guard: never demand entry docs from an arbitrary sub-directory."""
+        if self.at_repo_root():
+            return True
+        try:
+            entries = {e.lower() for e in os.listdir(self.root)}
+        except OSError:
+            return False
+        if entries & MANIFESTS or entries & WORKSPACE_MARKERS:
+            return True
+        return bool(entries & {"src", "lib", "app", "cmd", "internal",
+                               "packages", "services", "apps"})
 
     def _content_containment(self, a: str, b: str) -> float:
         """Share of the shorter doc covered by matching blocks of the longer one."""
