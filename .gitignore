@@ -1,14 +1,46 @@
-# Python
+# --- scratch / debug / logs ---
+.tmp/
+.dbg/
+.trash/
+logs/
+*.log
+*.bak
+*.old
+*.orig
+*.swp
+*~
+
+# --- secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- dependencies / build output ---
+node_modules/
+.venv/
+venv/
+dist/
+build/
+out/
+coverage/
+
+# --- runtime data ---
+*.sqlite
+*.sqlite3
+*.db
+data/
+.runtime/
+
+# --- Python ---
 __pycache__/
 *.pyc
 *.pyo
 
-# Scratch / debug
-.tmp/
-.dbg/
-
-# OS / editor
+# --- OS / editor ---
 .DS_Store
 Thumbs.db
+desktop.ini
 .idea/
 .vscode/
