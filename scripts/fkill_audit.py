@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fkill_audit.py — read-only project folder hygiene auditor for the fkill skill.
+"""fkill_audit.py - read-only project folder hygiene auditor for the fkill skill.
 
 Usage:
     python scripts/fkill_audit.py [path] [--json] [--max-examples N]
@@ -43,12 +43,12 @@ JUNK_DIR_RE = re.compile(
     r"|_extract.*|.*_extract|__MACOSX|.*-(locked|unlocked))$",
     re.I,
 )
-CATCHALL_DIR_RE = re.compile(r"^(other|others|misc|miscellaneous|stuff|old|杂项|杂七杂八)$", re.I)
+CATCHALL_DIR_RE = re.compile(r"^(other|others|misc|miscellaneous|stuff|old|\u6742\u9879|\u6742\u4e03\u6742\u516b)$", re.I)
 DEBUG_DIR_RE = re.compile(r"^debug$", re.I)
 
 ROOT_ALLOW_RES = [re.compile(p, re.I) for p in [
     r"^(readme|handoff|skill)(\.[a-z0-9-]+)*$",
-    r"^交接文档?(\.[a-z]+)?$",
+    r"^\u4ea4\u63a5\u6587\u6863?(\.[a-z]+)?$",
     r"^(license|licence|changelog|contributing|code_of_conduct|security)(\.(md|txt|rst))?$",
     r"^\.(gitignore|gitattributes|editorconfig|dockerignore|gitmodules|npmrc|yarnrc|nvmrc"
     r"|node-version|python-version|ruby-version|tool-versions|browserslistrc"
@@ -73,10 +73,10 @@ ROOT_ALLOW_RES = [re.compile(p, re.I) for p in [
 
 WEIRD_NAME_RE = re.compile(
     r"^([0-9]+|[={}\[\]<>|&;:,.!?@#$%^*+~-]+)$"
-    r"|^(新建|未命名|新建文本文档|new text document|untitled)(\s.*)?$",
+    r"|^(\u65b0\u5efa|\u672a\u547d\u540d|\u65b0\u5efa\u6587\u672c\u6587\u6863|new text document|untitled)(\s.*)?$",
     re.I,
 )
-COPY_NAME_RE = re.compile(r"(\(\d+\)|\s copy|副本)\.[a-z0-9]+$|\.\.[a-z0-9]+$", re.I)
+COPY_NAME_RE = re.compile(r"(\(\d+\)|\s copy|\u526f\u672c)\.[a-z0-9]+$|\.\.[a-z0-9]+$", re.I)
 TEMP_FILE_RE = re.compile(
     r"(\.(bak|old|orig|tmp|swp|swo|temp)$|~$|\.log(\.\d+)?$|\.(err|out)\.(txt|log)$"
     r"|^tmp[_-]|^temp[_-]|.*_backup.*$|^dump_)",
@@ -108,7 +108,7 @@ TRACKED_JUNK_RE = re.compile(
     r"|apk|ipa|whl|pyc|sqlite|sqlite3|db)$"
     r"|(^|/)_[^/]*_run\.(py|js|sh|ps1|bat)$"
     r"|(^|/)_[^/]*(diff|probe|verify|check)[^/]*\.(py|js|sh|ps1|txt)$"
-    r"|新建\s*文本文档"
+    r"|\u65b0\u5efa\s*\u6587\u672c\u6587\u6863"
     r"|(^|/)node_modules(/|$)",
     re.I,
 )
@@ -177,7 +177,7 @@ def is_secret_name(name: str) -> bool:
         return True
     if re.search(r"\.(pem|key|p12|pfx|jks|keystore|ppk)$", low) and "public" not in low:
         return True
-    if re.search(r"(密码|密钥|口令|私钥|凭证)", name):
+    if re.search(r"(\u5bc6\u7801|\u5bc6\u94a5|\u53e3\u4ee4|\u79c1\u94a5|\u51ed\u8bc1)", name):
         return True
     if re.search(r"(password|passwd|credential|secret)", low) and re.search(
             r"\.(md|txt|json|ya?ml|ini|conf|cfg|env|csv|log|xlsx?|docx?)$", low):
@@ -191,8 +191,8 @@ def is_secret_name(name: str) -> bool:
 
 def norm_stem(name: str) -> str:
     stem = os.path.splitext(name)[0].lower()
-    stem = re.sub(r"(final|new|old|backup|copy|最新|最终版|最终|完整版)", "", stem)
-    return re.sub(r"[\d_\-\s.()（）]", "", stem)
+    stem = re.sub(r"(final|new|old|backup|copy|\u6700\u65b0|\u6700\u7ec8\u7248|\u6700\u7ec8|\u5b8c\u6574\u7248)", "", stem)
+    return re.sub(r"[\d_\-\s.()\uff08\uff09]", "", stem)
 
 
 def dir_size(path: str) -> int:
@@ -422,7 +422,7 @@ class Auditor:
                       ", ".join(p[0] for p in projects[:self.max_examples]))
             for name, entries in projects:
                 has_readme = any(e.startswith("readme") for e in entries)
-                has_handoff = any(e.startswith("handoff") or e.startswith("交接") for e in entries)
+                has_handoff = any(e.startswith("handoff") or e.startswith("\u4ea4\u63a5") for e in entries)
                 if not (has_readme and has_handoff):
                     missing = []
                     if not has_readme:
@@ -461,7 +461,7 @@ def render_text(root: str, stats: dict, findings: list) -> str:
         summary[f["severity"]] = summary.get(f["severity"], 0) + 1
 
     lines = [
-        f"fkill audit v{VERSION} — {root}",
+        f"fkill audit v{VERSION} - {root}",
         f"Scanned {stats.get('dirs', 0)} directories, {stats.get('files', 0)} files "
         f"(dependencies / generated / scratch dirs skipped).",
     ]
@@ -491,7 +491,7 @@ def render_text(root: str, stats: dict, findings: list) -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="fkill audit — read-only project folder hygiene auditor."
+        description="fkill audit - read-only project folder hygiene auditor."
     )
     parser.add_argument("path", nargs="?", default=".", help="project directory to audit (default: .)")
     parser.add_argument("--json", action="store_true", help="output machine-readable JSON")

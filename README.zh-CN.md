@@ -43,7 +43,7 @@ fkill/
 ├── SKILL.md                          # 技能本体（frontmatter + 规则 + 工作流）
 ├── README.md                         # 英文说明
 ├── README.zh-CN.md                   # 中文说明
-├── HANDOFF.md                        # 交接与维护文档
+├── HANDOFF.md                        # 交接与维护文档（英文）
 ├── references/
 │   ├── anti-patterns.md              # 反模式全景目录
 │   ├── layout-and-naming.md          # 布局模板、命名规范、.gitignore 基线、文档模板
@@ -83,7 +83,7 @@ git clone https://github.com/ithuaji233/fskill <project>/.qoder/skills/fkill
 安装后，只要智能体在项目里新建、移动、重命名或删除文件，技能会自动触发。也可以显式调用：
 
 - `用 fkill 规则给这个项目新建一个订单服务脚手架。`
-- `Use fkill rules to add a refund endpoint to this project.`
+- `用 fkill 规则给这个项目加一个退款接口。`
 - `接手这个仓库前，先用 fkill 审计一遍并给我报告。`
 - `收尾：按 fkill 门禁检查本次改动。`
 

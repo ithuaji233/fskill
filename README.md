@@ -24,13 +24,13 @@ The full catalogue lives in [references/anti-patterns.md](references/anti-patter
 1. Root directory used as a dumping ground (one-off scripts, orphan manifests, screenshots, sample data, scattered docs)
 2. Scratch / baseline / backup directories left behind (`.tmp_xxx/`, `*_baseline/`, `*_clean/`, full-tree copies)
 3. Debug artifacts and logs left in the repo (`.dbg/*.env`, `run_*.log`, `.sqlite`, ndjson dumps)
-4. Redirect accidents and junk file names (`8888`, `=`, `{`, `新建 文本文档.txt`, `foo..md`)
+4. Redirect accidents and junk file names (`8888`, `=`, `{`, `New Text Document.txt`, `foo..md`)
 5. Throwaway scripts everywhere (`_xxx_diff9a_run.py`, `check_*.js`, `get_token.js`)
 6. Scattered tests and committed test artifacts (selenium profiles, screenshots, orphan `tests/` drawer)
 7. Parallel build outputs and committed binaries (`build1/ build2/`, `exe1-locked/`, `*.obj`, `*.zip`)
 8. Vendored third-party sources and reverse-engineering dumps inside the repo
 9. Naming chaos (typos like `runnnerctrlvue`, mixed casing, numeric / CJK / catch-all directories, `sql.md` + `sql2.md`)
-10. Secrets committed to the repo (`密码.md`, tracked `.env*`, `*.pem`, token files, ignored-but-tracked files)
+10. Secrets committed to the repo (`passwords.md`, tracked `.env*`, `*.pem`, token files, ignored-but-tracked files)
 11. Missing basics and empty shells (no README / `.gitignore` / handoff, placeholder dirs mixed with live projects)
 12. Many unrelated projects sharing one git repo with no workspace structure
 13. Agent behavior anti-patterns (defaulting to root, copying trees for baselines, `final2` naming, unapproved moves)
@@ -43,7 +43,7 @@ fkill/
 ├── SKILL.md                          # The skill itself (frontmatter + rules + workflow)
 ├── README.md                         # English README
 ├── README.zh-CN.md                   # Chinese README
-├── HANDOFF.md                        # Handoff / maintenance notes (中文)
+├── HANDOFF.md                        # Handoff / maintenance notes (English)
 ├── references/
 │   ├── anti-patterns.md              # Complete anti-pattern catalogue
 │   ├── layout-and-naming.md          # Layout templates, naming rules, .gitignore baseline, doc templates
@@ -83,9 +83,9 @@ git clone https://github.com/ithuaji233/fskill <project>/.qoder/skills/fkill
 Once installed, the skill triggers automatically whenever an agent creates, moves, renames or deletes files in a project. You can also invoke it explicitly:
 
 - `Use fkill to scaffold a new project for an order service.`
-- `按 fkill 规则给这个项目加一个退款接口。`
-- `接手这个仓库前，先用 fkill 审计一遍并给我报告。`
-- `收尾：按 fkill 门禁检查本次改动。`
+- `Use fkill rules to add a refund endpoint to this project.`
+- `Audit this repo with fkill before I take it over, and give me a report.`
+- `Wrap up: check these changes against the fkill delivery gate.`
 
 ### Audit script
 

@@ -1,71 +1,76 @@
-# 交接文档 — fkill
+# Handoff — fkill
 
-> 最后更新：2026-12-28
+> Last updated: 2026-12-28
 
-## 1. 项目概述
+## 1. Overview
 
-`fkill` 是一个通用的 Agent Skill（适用于 Qoder 及兼容 Agent Skills 的工具），用于治理"AI 开发项目时把文件夹搞得乱七八糟"的问题。它以 `SKILL.md` 作为规则与工作流入口，配套 3 份按需加载的 references、1 个只读审计脚本，以及中英双语 README，仓库本身可直接上传 GitHub 或克隆到 `~/.qoder/skills/fkill` 使用。
+`fkill` is a general-purpose Agent Skill (works with Qoder and other Agent Skills-compatible tools) that fights the "AI turns project folders into a junk drawer" problem. `SKILL.md` is the entry point holding the rules and workflow; it is backed by 3 references loaded on demand, 1 read-only audit script, and a bilingual README. The repository root is the skill directory itself and can be cloned to `~/.qoder/skills/fkill` or pushed straight to GitHub.
 
-设计依据：对某真实多项目杂乱工作区（约 50 个顶层目录、19,000+ 受跟踪文件、1GB+ `.git`）做了只读调研，归纳出 14 类典型病症，全部抽象成通用反模式写入 `references/anti-patterns.md`，不包含任何原项目私密信息。
+Design basis: a read-only survey of a real messy multi-project workspace (~50 top-level directories, 19,000+ tracked files, 1GB+ `.git`) distilled into 14 generic anti-pattern categories in `references/anti-patterns.md`. No private project names, server addresses, credentials or other sensitive data from that survey appear in this repo.
 
-## 2. 目录结构与职责
+All skill content (`SKILL.md`, `references/*.md`) and this handoff doc are written in English; the audit script is ASCII-only. `README.zh-CN.md` is the only Chinese file (the repo ships a bilingual README).
+
+## 2. Directory Layout & Responsibilities
 
 ```
 fkill/
-├── SKILL.md                          # 技能本体：frontmatter + 12 条硬规则 + 落位表 + 5 阶段工作流 + 接手流程 + 例外摘要
-├── README.md                         # 英文说明（GitHub 入口）
-├── README.zh-CN.md                   # 中文说明
-├── HANDOFF.md                        # 本文件：交接与维护说明
-├── .gitignore                        # 忽略 __pycache__、.tmp、.dbg 等
+├── SKILL.md                          # Skill entry: frontmatter + 12 hard rules (R1-R12) + placement table + 5-phase workflow + takeover + exceptions summary
+├── README.md                         # English README (GitHub landing page)
+├── README.zh-CN.md                   # Chinese README
+├── HANDOFF.md                        # This file: handoff & maintenance notes
+├── LICENSE                           # MIT License (from GitHub repo initialization)
+├── .gitignore                        # Ignores __pycache__, .tmp, .dbg, etc.
 ├── references/
-│   ├── anti-patterns.md              # 14 类反模式完整清单（表现 / 危害 / 防范）
-│   ├── layout-and-naming.md          # 根目录白名单、分类型布局模板、.gitignore 基线、命名规范、README/HANDOFF/排障模板、重命名协议
-│   └── workflow-and-exceptions.md    # 工作流细化、收尾门禁、接手协议、审计报告模板、风险分级、安全清理顺序、例外矩阵、边界问答
+│   ├── anti-patterns.md              # 14 anti-pattern categories (symptoms / impact / prevention)
+│   ├── layout-and-naming.md          # Root allowlist, per-type layout templates, .gitignore baseline, naming rules, README/HANDOFF/debug templates, rename protocol
+│   └── workflow-and-exceptions.md    # Detailed workflow, delivery gate, takeover protocol, audit report template, risk levels, safe cleanup order, exception matrix, boundary Q&A
 └── scripts/
-    └── fkill_audit.py                # 只读审计脚本（Python 3 标准库，无第三方依赖）
+    └── fkill_audit.py                # Read-only auditor (Python 3 stdlib only, no third-party dependencies)
 ```
 
-## 3. 设计规划（已落地）
+## 3. Design Plan (Implemented)
 
-1. **调研**：只读扫描原工作区，统计目录 / 文件 / 体积、git 跟踪与未提交状态，抽取全部问题类型。
-2. **归纳**：把具体问题抽象为 14 类反模式（见 anti-patterns.md），覆盖：根目录杂物、临时/基线目录、调试日志、重定向事故、一次性脚本、测试散乱、构建产物与二进制、第三方/逆向产物、命名混乱、机密入库、基本盘缺失、多项目单仓、AI 行为反模式、缺少交付门禁。
-3. **规则化**：提炼 12 条硬规则（R1–R12）写入 SKILL.md，均配可执行判据。
-4. **流程化**：Phase 0–4 标准工作流 + 收尾门禁清单 + Takeover 接手流程（只读审计 → 报告 → 确认 → 安全顺序清理 → 渐进收敛）。
-5. **例外化**：单列例外矩阵（用户指示、既有约定、生态布局、部署路径、第三方代码、archive、只读环境、小项目、monorepo、机密泄露、多智能体协作、接手后情况等）。
-6. **工具化**：`scripts/fkill_audit.py` 只读扫描并输出 HIGH/MEDIUM/LOW 分级报告，支持 `--json`。
-7. **文档化**：中英双语 README；SKILL.md 控制在一屏可读范围（<500 行），引用保持一层深度，符合渐进披露原则。
+1. **Survey**: read-only scan of the messy workspace — directory/file/size stats, git tracking and dirty state — extracting every problem type.
+2. **Abstract**: turned concrete findings into 14 anti-pattern categories (see anti-patterns.md): root clutter, scratch/baseline dirs, debug logs, redirect accidents, one-off scripts, scattered tests, build sprawl and binaries, third-party/reverse-engineering dumps, naming chaos, committed secrets, missing basics, multi-project single repo, agent behavior anti-patterns, missing delivery gate.
+3. **Rule-ify**: distilled 12 hard rules (R1-R12) in SKILL.md, each with executable criteria.
+4. **Process-ify**: Phase 0-4 standard workflow + delivery gate checklist + Takeover protocol (read-only audit -> report -> confirmation -> safe-order cleanup -> gradual convergence).
+5. **Exception-ify**: dedicated exception matrix (user instructions, existing conventions, ecosystem layouts, deployed paths, third-party code, archive, read-only env, small projects, monorepo, secret leaks, multi-agent collaboration, post-takeover situations, etc.).
+6. **Tool-ify**: `scripts/fkill_audit.py` read-only scan with HIGH/MEDIUM/LOW severity report and `--json` output.
+7. **Document**: bilingual README; SKILL.md kept short (<500 lines) with one-level-deep references following progressive disclosure.
 
-## 4. 安装与使用
+## 4. Install & Usage
 
-- 安装：克隆到 `~/.qoder/skills/fkill`（个人）或 `<project>/.qoder/skills/fkill`（项目）；Claude Code 放 `~/.claude/skills/fkill`。仓库根即技能目录。
-- 触发：任何涉及在项目中新建 / 移动 / 重命名 / 删除文件的任务都会自动触发；也可在提示中显式点名 fkill。
-- 审计脚本：
+- Install: clone to `~/.qoder/skills/fkill` (personal) or `<project>/.qoder/skills/fkill` (project); Claude Code uses `~/.claude/skills/fkill`. The repo root is the skill directory.
+- Trigger: any task creating / moving / renaming / deleting files in a project triggers it automatically; the user can also name fkill explicitly in a prompt.
+- Audit script:
 
 ```bash
 python scripts/fkill_audit.py <path>
 python scripts/fkill_audit.py <path> --json --max-examples 5
 ```
 
-- 已验证：Python 3.11 下对自身目录（0 问题）和一个真实混乱工作区（命中 19 类问题，含 HIGH 4 类）运行通过；脚本全程只读。
+- Verified: Python 3.11 run against this repo (0 findings) and against the real messy workspace (19 categories, including 4 HIGH); the script is strictly read-only.
 
-## 5. 开发约定与维护指南
+## 5. Development Conventions & Maintenance Guide
 
-- **改规则**：短规则改 `SKILL.md`（R1–R12 / 落位表 / 工作流 / 例外摘要）；详细说明改对应 `references/*.md`。避免两处重复写长文，保持"SKILL.md 给判据、references 给细节"。
-- **加反模式**：在 `references/anti-patterns.md` 追加编号章节（表现 / 危害 / 防范），若可自动检测，同步在 `scripts/fkill_audit.py` 增加规则并更新 `CATEGORY_META`。
-- **加审计规则**：在 `Auditor` 对应检查点调用 `self.note(category, example)`，并在 `CATEGORY_META` 注册严重度、标题、说明。禁止让脚本产生任何写操作。
-- **改脚本后**：至少在自身目录与一个含 git 的测试目录各跑一次（只读运行），确认 `--json` 输出合法 JSON。
-- **保持 SKILL.md < 500 行**、所有引用链接一层深度（直接指向 `references/` 文件）。
-- **不要写入任何真实项目名、服务器地址、密码或密钥**：本仓库要公开上传 GitHub。
-- 修改后更新本文件"变更记录"。
+- **Rule changes**: short rules go in `SKILL.md` (R1-R12 / placement table / workflow / exceptions summary); detailed explanations go in the matching `references/*.md`. Avoid duplicating long text; keep "SKILL.md gives criteria, references give details".
+- **Adding an anti-pattern**: append a numbered section to `references/anti-patterns.md` (symptoms / impact / prevention); if detectable, add a rule to `scripts/fkill_audit.py` and register it in `CATEGORY_META`.
+- **Adding an audit rule**: call `self.note(category, example)` at the right check point in `Auditor` and register severity/title/detail in `CATEGORY_META`. The script must never write to disk.
+- **After editing the script**: run it read-only on this repo and on a git-backed test directory, and verify `--json` emits valid JSON.
+- **Language policy**: skill content (`SKILL.md`, `references/*.md`) and `HANDOFF.md` must stay in English; `scripts/fkill_audit.py` stays ASCII-only (use `\uXXXX` escapes for non-ASCII regexes). `README.zh-CN.md` is the only Chinese file, kept for the bilingual README.
+- **Keep SKILL.md < 500 lines**, all reference links one level deep (direct to files under `references/`).
+- **Never write real project names, server addresses, passwords or keys** here: the repo is public.
+- Update the change log below after every modification.
 
-## 6. 已知边界与后续可做
+## 6. Known Boundaries & Future Work
 
-- 审计脚本按名称 / 路径模式启发式判断，存在少量误报（如第三方文档中提到 password、名为 `debug/` 的合法目录）；报告定位是"待复核清单"，不作为删除依据。
-- 脚本不进行自动修复 / 移动 / 删除（这是刻意设计，清理必须经用户确认并按 Takeover 流程执行）。
-- 目前校验 / 清理流程依赖人工确认，未提供 CI 集成配置。
-- 仓库地址：https://github.com/ithuaji233/fskill，采用 MIT LICENSE（仓库初始化自带）。
+- The audit script uses heuristic name/path matching and has minor false positives (e.g. third-party docs mentioning password, legitimate `debug/` directories); its report is a review list, not a delete order.
+- The script performs no auto-fix / move / delete (by design: cleanup requires user confirmation and the Takeover flow).
+- Verification and cleanup rely on manual confirmation; no CI configuration is provided yet.
+- Repository: https://github.com/ithuaji233/fskill, MIT license (added during repo initialization).
 
-## 7. 变更记录
+## 7. Change Log
 
-- 2026-12-28：初始版本 v1.0.0 —— SKILL.md、3 份 references、只读审计脚本、中英双语 README、交接文档。
-- 2026-12-28：推送至 https://github.com/ithuaji233/fskill（README 安装地址替换为实际仓库地址，保留仓库自带的 MIT LICENSE）。
+- 2026-12-28: Initial version v1.0.0 — SKILL.md, 3 references, read-only audit script, bilingual README, handoff doc.
+- 2026-12-28: Pushed to https://github.com/ithuaji233/fskill (README install URLs replaced with the real repo URL; kept MIT LICENSE from repo initialization).
+- 2026-12-28: Rewrote skill content (`SKILL.md`, all `references/*.md`) fully in English, switched `HANDOFF.md` to English, made the audit script ASCII-only, and removed Chinese examples from the English README.

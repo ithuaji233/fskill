@@ -1,201 +1,201 @@
-# 工作流、接手清理与例外处理（Workflow, Takeover & Exceptions）
+# Workflow, Takeover & Exceptions
 
-本文件是 SKILL.md 的展开：标准工作流细化、交付门禁、接手混乱项目的完整流程、安全清理顺序、审计报告模板、例外情况处理矩阵。
-
----
-
-## 1. 标准工作流细化
-
-### Phase 0 勘察
-
-```bash
-pwd && ls -la                 # 顶层结构与隐藏文件
-git status --short            # 未提交改动（非 git 仓库跳过）
-git log --oneline -5          # 近期提交了解语境
-```
-
-读取顺序：`HANDOFF.md` / `交接文档.md` → `README.md` → 依赖清单（`package.json` / `pyproject.toml` / `go.mod` / `pubspec.yaml`）→ `.gitignore`。
-
-判断：
-- 项目类型与生态 → 决定落位模板（见 layout-and-naming.md）
-- 已有约定（目录名、命名风格、脚本位置）→ 记录并沿用
-- 是否已存在 `.tmp/`、`.dbg/`、`logs/` 及对应 ignore 规则
-
-### Phase 1 规划落位
-
-写代码前用简短清单明确每个新文件的去向：
-
-```
-新增：
-  src/orders/refund.js       业务逻辑
-  tests/orders/refund.test.js 单元测试
-  scripts/backfill-refund.js  一次性回填（保留）
-  .tmp/probe.sql              临时验证（用完删）
-文档更新：
-  HANDOFF.md 变更记录 +1
-```
-
-确认 `.gitignore` 已包含 `.tmp/`、`.dbg/`、`logs/`、构建输出、依赖、`.env`；缺失先补。
-
-### Phase 2 执行
-
-- 严格按清单路径写文件。
-- 需要试验 / 对比：写 `.tmp/`；需要树级对比：`git stash`、`git worktree add .tmp/worktree HEAD`、临时分支、`git diff`——**不复制项目树**。
-- 运行命令前确认输出重定向目标（`>` 目标不是目录、变量为空不会写进怪文件）。
-- 不顺手改无关文件、不批量格式化无关代码。
-
-### Phase 3 收尾门禁
-
-逐项核对，任何一项不过都不算完成：
-
-- [ ] `git status` 中每个改动 / 新增 / 删除都能解释
-- [ ] 没有事故文件（0 字节怪名、命令片段文件名）与临时截图
-- [ ] 根目录没有白名单外的新文件
-- [ ] `.tmp/` 已清理（或只留用户要求保留的内容且已 gitignored）
-- [ ] 没有遗留 `.tmp_*/`、`*_baseline/`、`*_clean/`、`*_backup*` 目录
-- [ ] 没有 `*.log`、`*.err.txt`、`*.out.txt` 滞留在源码 / 根目录
-- [ ] 一次性验证脚本已删除或归入 `scripts/`（带用途注释）
-- [ ] 测试在 `tests/`（或生态约定位置），测试产物未入库
-- [ ] 新文件命名合规；无 `2` / `final` / `v2` / `copy` / `(1)` / 怪名
-- [ ] 无密码 / 密钥 / `.env` / 私钥写入任何文件或提交
-- [ ] 依赖目录、构建输出、二进制、大文件未被提交
-- [ ] `HANDOFF.md` 已更新；README 用法有变时已同步
-- [ ] 运行 `python scripts/fkill_audit.py .`，无新增 HIGH 告警
-
-### Phase 4 交接
-
-- 更新 `HANDOFF.md`：目录变化、新命令、新约定、遗留事项。
-- 交付说明中列出：保留的调试材料位置与期限、未处理的已知问题。
+This file expands SKILL.md: detailed standard workflow, delivery gate, full takeover protocol for messy projects, safe cleanup order, audit report template, and the exception handling matrix.
 
 ---
 
-## 2. 接手混乱项目（Takeover Protocol）
+## 1. Standard Workflow in Detail
 
-**总原则**：先只读、再报告、后动手；未经确认不删除、不移动、不改名；宁慢勿乱；老结构可以暂时烂着，新代码必须干净。
-
-### Step 1 只读勘察
+### Phase 0 Survey
 
 ```bash
-git status --short | wc -l         # 或 PowerShell: (git status --short).Count
+pwd && ls -la                 # top-level layout and hidden files
+git status --short            # uncommitted changes (skip if not a git repo)
+git log --oneline -5          # recent commits for context
+```
+
+Read order: `HANDOFF.md` -> `README.md` -> dependency manifests (`package.json` / `pyproject.toml` / `go.mod` / `pubspec.yaml`) -> `.gitignore`.
+
+Determine:
+- Project type and ecosystem -> pick the layout template (see layout-and-naming.md)
+- Existing conventions (directory names, naming style, script locations) -> record and follow them
+- Whether `.tmp/`, `.dbg/`, `logs/` and their ignore rules already exist
+
+### Phase 1 Plan Placement
+
+Before writing code, list each new file and its destination:
+
+```
+Add:
+  src/orders/refund.js          business logic
+  tests/orders/refund.test.js   unit tests
+  scripts/backfill-refund.js    one-off backfill (kept)
+  .tmp/probe.sql                temporary probe (delete after use)
+Docs:
+  HANDOFF.md change log +1
+```
+
+Confirm `.gitignore` covers `.tmp/`, `.dbg/`, `logs/`, build output, dependencies and `.env`; add missing entries first.
+
+### Phase 2 Execute
+
+- Write files strictly to planned paths.
+- For experiments / comparisons: write to `.tmp/`; for tree-level comparison use `git stash`, `git worktree add .tmp/worktree HEAD`, temp branches or `git diff` — **never copy the project tree**.
+- Verify redirect targets before running commands (`>` target is not a directory, variables not empty so nothing lands in a junk file).
+- Do not touch unrelated files or reformat unrelated code.
+
+### Phase 3 Delivery Gate
+
+Check every item; the task is not done until all pass:
+
+- [ ] Every change / addition / deletion in `git status` is explainable
+- [ ] No accident files (zero-byte junk names, command-fragment filenames) and no temporary screenshots
+- [ ] No new files at the root outside the allowlist
+- [ ] `.tmp/` is cleaned up (or only user-approved content remains, gitignored)
+- [ ] No leftover `.tmp_*/`, `*_baseline/`, `*_clean/`, `*_backup*` directories
+- [ ] No `*.log`, `*.err.txt`, `*.out.txt` left in source / root directories
+- [ ] One-off verification scripts deleted or moved into `scripts/` (with purpose comment)
+- [ ] Tests live in `tests/` (or ecosystem convention); test artifacts not committed
+- [ ] New file names comply; no `2` / `final` / `v2` / `copy` / `(1)` / junk names
+- [ ] No passwords / keys / `.env` / private keys written into any file or commit
+- [ ] Dependency dirs, build output, binaries, large files not committed
+- [ ] `HANDOFF.md` updated; README synced if usage changed
+- [ ] Run `python scripts/fkill_audit.py .`: no new HIGH findings
+
+### Phase 4 Handoff
+
+- Update `HANDOFF.md`: directory changes, new commands, new conventions, open items.
+- In delivery notes list: locations and retention periods of kept debug material, known unresolved issues.
+
+---
+
+## 2. Taking Over a Messy Project (Takeover Protocol)
+
+**Principles**: read-only first, then report, then act; no deletion, move or rename without confirmation; slow is fine, chaos is not; the old structure may stay messy for now, new code must be clean.
+
+### Step 1 Read-Only Survey
+
+```bash
+git status --short | wc -l         # PowerShell: (git status --short).Count
 git ls-files | wc -l
-du -sh .git                        # PowerShell: 目录属性 / 统计脚本
+du -sh .git                        # PowerShell: measure the .git directory
 python scripts/fkill_audit.py .
 ```
 
-同时阅读根目录所有交接 / 部署 / 说明文档，确认哪些路径在线上被使用（pm2 / nginx / systemd / docker / 定时任务 / 外部链接）。
+Also read every handoff / deployment / readme doc at the root to learn which paths are live (pm2 / nginx / systemd / docker / cron / external links).
 
-### Step 2 生成审计报告
+### Step 2 Produce the Audit Report
 
-按下列模板输出给用户，**不直接开始清理**：
+Output the following to the user, **do not start cleaning directly**:
 
 ```markdown
-# 项目卫生审计报告 — <项目 / 目录名>（<日期>）
+# Project Hygiene Audit — <project / directory> (<date>)
 
-## 概览
-- 顶层目录数：N | 受跟踪文件数：N | 未提交改动数：N
-- .git 体积：N MB | 是否有 README：是/否 | 是否有 HANDOFF：是/否 | 是否有 .gitignore：是/否
-- 单仓项目数：N（是否 monorepo：是/否）
+## Overview
+- Top-level dirs: N | Tracked files: N | Uncommitted changes: N
+- .git size: N MB | README: yes/no | HANDOFF: yes/no | .gitignore: yes/no
+- Sub-projects in repo: N (monorepo: yes/no)
 
-## 问题清单（按严重级）
+## Findings (by severity)
 
-### HIGH（机密 / 体积 / 数据风险）
-1. [机密文件] 路径 —— 已进入 git 跟踪（建议：轮换 + 清历史）
-2. [已忽略但仍被跟踪] 路径列表 —— .gitignore 规则无效
-3. [生成物 / 依赖 / 二进制入库] 路径与体积
-4. [临时目录残留] 路径、文件数、体积
+### HIGH (secrets / size / data risk)
+1. [Secret file] path -- tracked by git (recommend: rotate + purge history)
+2. [Ignored but tracked] path list -- .gitignore rules ineffective
+3. [Committed generated / dependency / binary files] paths and sizes
+4. [Leftover scratch dirs] paths, file counts, sizes
 
-### MEDIUM（结构混乱）
-1. [根目录杂物] N 个文件，主要是：...
-2. [文档散落 / 重复] 清单与合并建议
-3. [散落测试 / 一次性脚本] 数量与分布
-4. [命名问题] 拼写错误目录、中文 / 数字分类目录
+### MEDIUM (structural mess)
+1. [Root clutter] N files, mainly: ...
+2. [Scattered / duplicate docs] list and merge suggestions
+3. [Scattered tests / one-off scripts] counts and distribution
+4. [Naming issues] typo dirs, numeric / non-ASCII category dirs
 
-### LOW（规范改进）
-1. 缺失 README / HANDOFF 的子项目列表
-2. 空壳 / 疑似废弃目录
+### LOW (convention improvements)
+1. Sub-projects missing README / HANDOFF
+2. Empty shells / probably abandoned dirs
 
-## 不动的部分（及原因）
-- 例：xxx 路径被 nginx / pm2 引用；yyy 为第三方源码不整理内部结构
+## Do-not-touch (and why)
+- e.g. path xxx is referenced by nginx / pm2; yyy is third-party source, leave internals alone
 
-## 清理计划（待用户确认）
-| 阶段 | 操作 | 风险 | 是否需确认 |
+## Cleanup Plan (pending user confirmation)
+| Phase | Action | Risk | Needs confirmation |
 |---|---|---|---|
-| 1 | 补 .gitignore | 无 | 否 |
-| 2 | git rm --cached 解除已跟踪垃圾 | 低（本地文件保留） | 是 |
-| 3 | 删除生成物 / 临时副本 | 中（不可逆，先备份） | 是 |
-| 4 | 归档 / 删除一次性脚本 | 中 | 是 |
-| 5 | 文档合并到 docs/ | 低 | 是 |
-| 6 | 移动 / 重命名路径（先查引用） | 高 | 是 |
+| 1 | Add .gitignore rules | none | no |
+| 2 | git rm --cached to untrack junk | low (local files kept) | yes |
+| 3 | Delete generated / scratch copies | medium (irreversible, back up first) | yes |
+| 4 | Archive / delete one-off scripts | medium | yes |
+| 5 | Merge docs into docs/ | low | yes |
+| 6 | Move / rename paths (search references first) | high | yes |
 ```
 
-### Step 3 风险分级
+### Step 3 Risk Classification
 
-| 级别 | 操作 | 处理方式 |
+| Level | Operations | Handling |
 |---|---|---|
-| 可自动 | 只读审计、补 `.gitignore` 规则、写报告 / 计划 | 直接做 |
-| 需确认 | `git rm -r --cached`、移动 / 改名、合并 / 删除文档、归档脚本 | 得到用户明确同意后做 |
-| 禁止擅动 | 删除业务代码或数据、改变已部署路径、修改 / 轮换密钥、清理 Git 历史、删除 `.git` 或分支 | 只报告与建议，由用户决定并执行 |
+| Automatic | Read-only audit, adding `.gitignore` rules, writing report / plan | Do directly |
+| Needs confirmation | `git rm -r --cached`, move / rename, merge / delete docs, archive scripts | Do only after explicit user approval |
+| Never touch unasked | Deleting application code or data, changing deployed paths, modifying / rotating secrets, rewriting git history, deleting `.git` or branches | Report and advise only; user decides and executes |
 
-### Step 4 安全清理顺序（经确认后）
+### Step 4 Safe Cleanup Order (after confirmation)
 
-1. **冻结基线**：建议用户先提交或 stash 现有改动；记录 `git status` 与文件数量快照，便于回滚对照。
-2. **补 `.gitignore`**：把 `.tmp/`、`.dbg/`、`logs/`、构建输出、依赖、运行数据、`.env`、密钥扩展名写进去。
-3. **解除已跟踪垃圾**：`git rm -r --cached <已忽略但跟踪的路径>`（保留本地文件），用 `git ls-files -ci --exclude-standard` 复核。
-4. **删除生成物与临时副本**：多套 `build*/ dist*/ exe*/`、`.tmp_*/`、`*_baseline/`、`*_backup*/`、压缩包、中间产物。不可逆操作前先确认或移入回收站。
-5. **处理一次性脚本**：无价值 → 删除；有价值 → 移入 `scripts/`，改语义化名字并加头部说明（用途、用法、依赖、最后使用日期）。
-6. **处理散落文档**：专题文档合入 `docs/`；重复合并；排障记录 → `docs/debug/YYYY-MM-DD-topic.md`；事故文件与无意义大文本删除；机密文档删除并提醒轮换。
-7. **最后移动 / 重命名代码路径**：先 `rg` 全局搜引用 → 更新配置 / 脚本 / 文档 / 部署配置 → `git mv` → 构建 / 测试验证 → 在 `HANDOFF.md` 记录映射。
-8. **补齐基本盘**：根 `README.md` + `HANDOFF.md`；子项目缺 README 的补最小版；空壳 / 废弃项目移入 `archive/` 并在 README 标注状态。
-9. **收尾验证**：重跑 `python scripts/fkill_audit.py .`，构建 / 测试通过，`git status` 干净，按主题分多个 commit 提交（敏感历史清理另行处理）。
-10. **交接**：在 `HANDOFF.md` 记录清理结果、未处理项、遗留风险。
+1. **Freeze the baseline**: suggest the user commit or stash existing changes first; snapshot `git status` and file counts for comparison.
+2. **Add `.gitignore`**: cover `.tmp/`, `.dbg/`, `logs/`, build output, dependencies, runtime data, `.env`, key extensions.
+3. **Untrack already-tracked junk**: `git rm -r --cached <ignored-but-tracked paths>` (local files kept); verify with `git ls-files -ci --exclude-standard`.
+4. **Delete generated files and scratch copies**: parallel `build*/ dist*/ exe*/`, `.tmp_*/`, `*_baseline/`, `*_backup*/`, archives, intermediates. Confirm or recycle before irreversible deletes.
+5. **Handle one-off scripts**: worthless -> delete; valuable -> move to `scripts/`, rename semantically, add header comment (purpose, usage, dependencies, last-used date).
+6. **Handle scattered docs**: topic docs into `docs/`; merge duplicates; troubleshooting records -> `docs/debug/YYYY-MM-DD-topic.md`; delete accident files and meaningless large text files; delete secret docs and remind rotation.
+7. **Only then move / rename code paths**: `rg` all references -> update configs / scripts / docs / deploy configs -> `git mv` -> build / test -> record mapping in `HANDOFF.md`.
+8. **Fill in the basics**: root `README.md` + `HANDOFF.md`; add minimal README to sub-projects missing one; move empty / abandoned projects to `archive/` and mark status in README.
+9. **Verify**: rerun `python scripts/fkill_audit.py .`, ensure build / tests pass and `git status` is clean, commit per topic in multiple commits (sensitive history cleanup is separate).
+10. **Hand off**: record cleanup results, untouched items and residual risks in `HANDOFF.md`.
 
-### Step 5 接手后的长期纪律
+### Step 5 Long-Term Discipline After Takeover
 
-- 接手后**新写的代码**一律按 fkill 落位，不因"老项目本来就乱"而继续乱。
-- 每次任务只清理与自己相关的部分；与任务无关的历史混乱留给专门的清理任务。
-- 发现新的"已忽略但仍被跟踪"或新泄露，立即报告。
+- **All new code after takeover** follows fkill placement; never continue the mess because "the old project was already messy".
+- Each task cleans only what is related to it; unrelated historical mess belongs to a dedicated cleanup task.
+- Report any newly discovered "ignored but tracked" file or new leak immediately.
 
 ---
 
-## 3. 例外与边界处理矩阵
+## 3. Exception & Boundary Handling Matrix
 
-| 场景 | 默认规则被覆盖为 | 具体处理 |
+| Scenario | Override | Handling |
 |---|---|---|
-| 用户明确指定路径 / 命名 | 用户指示优先 | 照做并在 HANDOFF 记录，不再争辩 |
-| 接手已有项目且结构稳定 | 既有约定优先 | 沿用现有目录与命名，不因个人偏好重排 |
-| 生态 / 框架强约定（Go、Flutter、Django、Next.js 等） | 生态约定优先 | 采用官方布局，不硬套通用模板 |
-| 路径被 nginx / pm2 / systemd / docker / cron / 外链引用 | 不盲动 | 先 `rg` 搜引用，同步改配置与交接文档后再移动；无把握则只报告 |
-| 第三方源码 / 自动生成文件 / 反编译产物 | 不整理内部 | 整体忽略或移出仓库；需要参考放仓库外或 gitignored `vendor-ref/` |
-| 历史归档 `archive/` `legacy/` `old/` | 允许存在 | 集中到唯一 `archive/`、README 标注、不参与构建、gitignore 或明确保留；新代码禁止写入 |
-| 必须保留的调试证据 | 例外保留 | 放 `.dbg/` 并 gitignored，交付说明写明用途与保留期限 |
-| 环境只读 / 无权限删除 | 不硬删 | 写入审计报告或 `.trash/` 交用户处理 |
-| 小型脚本 / 一次性项目 | 最小结构 | 只需 README + `.gitignore` + 脚本目录，不过度工程化 |
-| Monorepo | 允许单仓多项目 | 必须有 workspace 布局（`apps/ services/ packages/ tools/ docs/`）+ 根 README 清单 + 子项目各自 README / HANDOFF / `.gitignore` |
-| 机密已泄露进仓库（含历史） | 只报告 | 列出泄露路径与风险等级，**不读取 / 不复述内容**；建议立即轮换密钥 + `git filter-repo` / BFG 清历史 + 审查访问日志；不擅自修改密码 |
-| 多 AI / 多人并行开发 | 不重排他人目录 | 各自任务收尾更新 HANDOFF 变更记录；冲突路径先沟通；只动自己负责范围 |
-| 跨 AI / 跨人接手 | 先读后动 | 先读 HANDOFF / README，核对其中路径与命令是否成立，再动手；发现文档过期先修正 |
-| CI 环境 / 无人交互 | 只读报告 | 不做删除 / 移动，输出审计报告作为 artifact |
-| 临时需要保留整个分支供对比 | 允许但不落盘根目录 | 用 `git worktree add .tmp/wt <branch>`（`.tmp/` 已 gitignore）或单独克隆到仓库外 |
-| 依赖 / 产物需分发给他人 | 不入库 | 走 GitHub Releases、对象存储或制品库，README 写明获取方式 |
+| User explicitly specifies path / name | User instruction wins | Follow it and record in HANDOFF; stop debating |
+| Existing stable project structure | Existing convention wins | Keep current dirs and naming; do not reshuffle on personal preference |
+| Strong ecosystem / framework conventions (Go, Flutter, Django, Next.js, ...) | Ecosystem convention wins | Use official layout instead of generic template |
+| Path referenced by nginx / pm2 / systemd / docker / cron / external links | Do not move blindly | `rg` references first, update configs and handoff docs, then move; if unsure, only report |
+| Third-party source / generated files / decompiled output | Do not reorganize internals | Ignore or move out as a whole; reference material goes outside repo or gitignored `vendor-ref/` |
+| Legacy `archive/` `legacy/` `old/` | Allowed to exist | Consolidate into one `archive/`, note in README, exclude from builds, gitignore or explicitly keep; new code must not write there |
+| Debug evidence that must be kept | Allowed exception | Put in `.dbg/` and gitignored; delivery notes state purpose and retention |
+| Read-only environment / no delete permission | Do not force delete | Add to audit report or `.trash/` for the user |
+| Small script / throwaway project | Minimal structure | README + `.gitignore` + script dir only; no over-engineering |
+| Monorepo | Multi-project single repo allowed | Must have workspace layout (`apps/ services/ packages/ tools/ docs/`) + root README index + per-project README / HANDOFF / `.gitignore` |
+| Secrets leaked into repo (including history) | Report only | List leaked paths and risk level, **never read or repeat contents**; advise immediate rotation + `git filter-repo` / BFG purge + access log audit; do not change passwords yourself |
+| Multiple agents / developers in parallel | Do not reshuffle others' dirs | Each task updates HANDOFF change log at wrap-up; discuss shared paths first; touch only your scope |
+| Cross-agent / cross-person takeover | Read before acting | Read HANDOFF / README first, verify paths and commands still hold, then act; fix stale docs first if found |
+| CI environment / no interaction | Read-only report | No delete / move; emit audit report as an artifact |
+| Temporarily need a whole branch for comparison | Allowed, but not at root | `git worktree add .tmp/wt <branch>` (`.tmp/` gitignored) or clone outside the repo |
+| Dependencies / artifacts must be shared | Not via git | GitHub Releases, object storage or artifact registry; README documents how to obtain them |
 
 ---
 
-## 4. 边界判断速查（常见疑问）
+## 4. Boundary Q&A
 
-**Q：老项目根目录已经很乱，这次只是加个小功能，要顺便全部整理吗？**
-A：不要。本次任务只保证新增 / 修改部分合规；整理旧结构另开清理任务并按 Takeover 流程确认。
+**Q: The legacy project root is already messy, and this task only adds a small feature. Should I clean everything up along the way?**
+A: No. This task only guarantees that new / modified parts comply; cleaning old structure gets its own cleanup task following the Takeover flow.
 
-**Q：临时脚本以后可能还有用，先留着？**
-A：留可以，但不能留在根目录。可复用的进 `scripts/`（改名 + 头注释）；一次性的进 `.tmp/`，任务结束默认删除；用户明确要留才留。
+**Q: A temp script may be useful later — keep it?**
+A: Keeping is fine, but never at the root. Reusable ones go to `scripts/` (renamed + header comment); one-off ones go to `.tmp/` and are deleted by default at task end; keep only if the user explicitly asks.
 
-**Q：需要保存基线做对比 / 回滚，必须复制一份项目？**
-A：不需要。用 git（stash / branch / worktree / tag）；未纳入 git 的目录树对比用 `diff -ru` 输出到 `.tmp/`。
+**Q: Need a baseline copy of the project for comparison / rollback?**
+A: Not needed. Use git (stash / branch / worktree / tag); for non-git directory comparison, `diff -ru` into `.tmp/`.
 
-**Q：`old/`、`other/`、`tools/` 这些历史分类目录能继续用吗？**
-A：不再新增内容。已有内容在专门清理任务中归并到 `archive/` 或各项目；新文件按落位决策表走。
+**Q: Can legacy bucket directories `old/`, `other/`, `tools/` keep being used?**
+A: Never add new content there. Existing content gets consolidated into `archive/` or per-project locations in a dedicated cleanup task; new files follow the placement table.
 
-**Q：日志 / 调试文件一不小心写进根目录了？**
-A：立即删除或移入 `.dbg/` / `logs/`；检查 `.gitignore` 是否遗漏；把对应规则补进去。
+**Q: A log / debug file accidentally landed in the root?**
+A: Delete immediately or move to `.dbg/` / `logs/`; check `.gitignore` for missing rules and add them.
 
-**Q：`.gitignore` 里写了 `.dbg/`，为什么 `git status` 还能看到它？**
-A：因为文件已被跟踪。执行 `git rm -r --cached .dbg`（保留本地）后再检查；若已提交过，敏感文件还需清历史 + 轮换密钥。
+**Q: `.gitignore` lists `.dbg/`, why does `git status` still show it?**
+A: Because the files are already tracked. Run `git rm -r --cached .dbg` (local files kept); if secrets were already committed, rotate keys and purge history as well.
