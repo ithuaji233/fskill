@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""fkill_gitchecks.py - git-index / repository hygiene checks for fkill_audit.
+"""fskill_gitchecks.py - git-index / repository hygiene checks for fskill_audit.
 
-Implemented as a mixin so the filesystem scanner in fkill_scan.py stays small.
+Implemented as a mixin so the filesystem scanner in fskill_scan.py stays small.
 All checks are read-only: they only run `git ls-files`, `git status`,
 `git count-objects` and `git rev-parse`.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 
-from fkill_rules import (
+from fskill_rules import (
     BINARY_EXTS,
     COPY_NAME_RE,
     DATA_EXTS,

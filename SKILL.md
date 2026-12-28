@@ -1,9 +1,9 @@
 ---
-name: fkill
+name: fskill
 description: Project folder hygiene guard that keeps repository directories clean and well-structured. Use whenever creating, moving, renaming, or deleting files in any code project — scaffolding a new project, implementing features, writing tests/scripts/docs, debugging, refactoring, building or packaging, taking over an existing or messy repository, or wrapping up before commit/delivery. Also applies when the user asks to tidy up or clean a project, audit folder structure, review git status noise, take over a repo, or complains about scattered files, stray test files, temp folders and messy directories.
 ---
 
-# fkill — Project Folder Hygiene Guard
+# fskill — Project Folder Hygiene Guard
 
 Goal: every file has a clear name and a clear home. The project root is a living room, not a warehouse. Scratch is disposable. Survey before touching anything, and never destroy what you did not create.
 
@@ -18,7 +18,7 @@ Whenever a task involves **creating, moving, renaming, or deleting files** in a 
 
 ## Hard Rules (Non-Negotiable)
 
-- **R1 Root allowlist**: A project root holds only entry-level files: `README*`, `HANDOFF.md`, `LICENSE*`, `CHANGELOG*`, `CONTRIBUTING*`, dot-configs (`.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, `.fkillignore`, agent entry files such as `AGENTS.md` / `CLAUDE.md`), dependency manifests and lockfiles, build/tool configs (`tsconfig.json`, `vite.config.*`, `Makefile`, `Dockerfile`, `pyproject.toml`, `go.mod`, `pubspec.yaml`, …), and entry files the framework requires at root. Everything else lives in a subdirectory. If a legitimate project-specific file must stay at root, declare it in `.fkillignore` (`@allow-root <name>`) instead of leaving it unexplained.
+- **R1 Root allowlist**: A project root holds only entry-level files: `README*`, `HANDOFF.md`, `LICENSE*`, `CHANGELOG*`, `CONTRIBUTING*`, dot-configs (`.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, `.fskillignore`, agent entry files such as `AGENTS.md` / `CLAUDE.md`), dependency manifests and lockfiles, build/tool configs (`tsconfig.json`, `vite.config.*`, `Makefile`, `Dockerfile`, `pyproject.toml`, `go.mod`, `pubspec.yaml`, …), and entry files the framework requires at root. Everything else lives in a subdirectory. If a legitimate project-specific file must stay at root, declare it in `.fskillignore` (`@allow-root <name>`) instead of leaving it unexplained.
 - **R2 Decide placement before creating a file**: Answer "what role does this play -> which directory owns it" using the Placement Decision Table before writing. If no directory fits, say which one you will create. Never "drop it at root and tidy later".
 - **R3 Isolate scratch**: Experiments, baselines, comparisons, extracted archives, one-off scripts, probes and temporary screenshots go only into the repo-root `.tmp/` (gitignored). Never create sibling scratch dirs (`.tmp_xxx/`, `xxx_baseline/`, `xxx_clean/`, `xxx_backup/`), and never copy a project tree to compare — use `git stash`, `git worktree`, a temp branch, a tag or `git diff`. Delete scratch when the task ends; keep only what the user asked to keep.
 - **R4 Debug evidence and logs stay in their zones**: Debug evidence (env snippets, captures, repro scripts, screenshots, ndjson dumps) goes only into gitignored `.dbg/`; runtime logs only into gitignored `logs/` (or the project's existing log dir). Crash and tool dumps (`nohup.out`, `core`, `hs_err_pid*.log`, `*.dmp`, `npm-debug.log*`), OS junk (`Thumbs.db`, `desktop.ini`, `.DS_Store`, `~$*`) and cloud-sync conflict copies never stay in the repo. Valuable conclusions become a document in `docs/debug/`, not a pile of raw junk.
@@ -64,15 +64,15 @@ Whenever a task involves **creating, moving, renaming, or deleting files** in a 
 ### Phase 0 Survey (before touching anything)
 
 1. Identify the **project root** and the **git repo root** (they differ in monorepos and when auditing a subdirectory).
-2. Read `HANDOFF.md` -> `README.md` -> dependency manifests -> `.gitignore` -> `.fkillignore` (if present). Verify documented paths and commands still hold; fix stale docs you rely on.
+2. Read `HANDOFF.md` -> `README.md` -> dependency manifests -> `.gitignore` -> `.fskillignore` (if present). Verify documented paths and commands still hold; fix stale docs you rely on.
 3. Check the live state: `git status`, `git log --oneline -5`, top-level layout, existing conventions, what is deployed and from where.
-4. Existing conventions win over these defaults; apply fkill where no convention exists.
+4. Existing conventions win over these defaults; apply fskill where no convention exists.
 
 ### Phase 1 Plan Placement
 
 - List every file to be created / moved / deleted with its destination (decision table).
 - Ensure `.gitignore` covers `.tmp/`, `.dbg/`, `.trash/`, `logs/`, build output, dependency dirs, test output, runtime data and `.env`; add missing rules **first**.
-- If the project has legitimate exceptions (localized handoff doc, framework file at root, retained legacy dir), record them in `.fkillignore` with a comment — never use it to hide real junk.
+- If the project has legitimate exceptions (localized handoff doc, framework file at root, retained legacy dir), record them in `.fskillignore` with a comment — never use it to hide real junk.
 
 ### Phase 2 Execute
 
@@ -96,7 +96,7 @@ Whenever a task involves **creating, moving, renaming, or deleting files** in a 
 - [ ] `.gitignore` up to date; already-tracked junk untracked with `git rm --cached`; no over-broad rule silently swallows source (spot-check with `git check-ignore -v`)
 - [ ] `HANDOFF.md` updated (layout, commands, conventions, do-not-touch list); README synced if usage changed
 - [ ] Background processes stopped; nothing left running or locked
-- [ ] Optional but recommended: `python <skill-dir>/scripts/fkill_audit.py . --fail-on high` reports no HIGH findings (see Reference Resources for `<skill-dir>`)
+- [ ] Optional but recommended: `python <skill-dir>/scripts/fskill_audit.py . --fail-on high` reports no HIGH findings (see Reference Resources for `<skill-dir>`)
 
 ### Phase 4 Handoff
 
@@ -107,7 +107,7 @@ Whenever a task involves **creating, moving, renaming, or deleting files** in a 
 
 For an already chaotic project, **never** start a big-bang cleanup or a rewrite. Full flow in [references/workflow-and-exceptions.md](references/workflow-and-exceptions.md):
 
-1. **Read-only audit**: `python <skill-dir>/scripts/fkill_audit.py <path>` (add `--json` for tooling). `<skill-dir>` is this skill's install directory, **not** the audited project. For a sub-project, run it on that directory — git checks are scoped automatically. Without Python, use the manual git commands listed in the takeover protocol.
+1. **Read-only audit**: `python <skill-dir>/scripts/fskill_audit.py <path>` (add `--json` for tooling). `<skill-dir>` is this skill's install directory, **not** the audited project. For a sub-project, run it on that directory — git checks are scoped automatically. Without Python, use the manual git commands listed in the takeover protocol.
 2. **Freeze a baseline**: ask the user to commit or stash; note file counts and `git status`; create a branch/tag for the cleanup. Never discard existing uncommitted work.
 3. **Categorized report**: secrets -> tracked junk -> scratch/backup dirs -> root clutter -> scattered tests/scripts -> docs sprawl -> naming -> heavy artifacts -> missing basics, plus an explicit **do-not-touch list** (deployed paths, third-party trees, runtime data).
 4. **Plan, confirm, then clean in the safe order**: `.gitignore` rules -> `git rm --cached` -> generated output -> scratch/backup dirs (quarantine to `.trash/` first) -> one-off scripts -> docs consolidation -> only then moves/renames (search every reference first) -> fill in README/HANDOFF -> verify and commit per category.
@@ -122,8 +122,8 @@ For an already chaotic project, **never** start a big-bang cleanup or a rewrite.
 - **Third-party, generated and decompiled code is not reorganized**: handle it as a whole (ignore it, move it out, or vendor it with provenance); never tidy its internals.
 - **Reverse-engineering / mobile-analysis workspaces** (apktool/jadx/Ghidra trees, extracted APKs, bundled JDK/Python/NDK toolchains, firmware dumps) are legitimately heavy and full of foreign code. Keep the **toolchain and every third-party tree out of git as a unit** (`vendor-ref/`, an ignore rule, or outside the repo) — the auditor treats them as foreign and suppresses per-file noise there, reporting them once as a heavy/embedded dir instead. The analyst's **own** output still follows the rules: probes and scratch to `.tmp/`, captured evidence to `.dbg/`, write-ups to `docs/debug/`. A real private key, credential or extracted secret you dropped there is a **true** HIGH finding, not vendor noise.
 - **`archive/`, `legacy/`, `old/`**: allowed when consolidated into one place, documented, excluded from builds, and never written to by new code.
-- **Existing multi-service / multi-project repos**: do not force a split mid-task; govern them (workspace README index, per-project docs, `.fkillignore` for accepted exceptions) and propose splitting as a separate task.
-- **Localized or legacy document names**: keep them, link them from `README.md`, declare them with `@allow-root` in `.fkillignore`; migrate to `HANDOFF.md` / `docs/` only with approval.
+- **Existing multi-service / multi-project repos**: do not force a split mid-task; govern them (workspace README index, per-project docs, `.fskillignore` for accepted exceptions) and propose splitting as a separate task.
+- **Localized or legacy document names**: keep them, link them from `README.md`, declare them with `@allow-root` in `.fskillignore`; migrate to `HANDOFF.md` / `docs/` only with approval.
 - **Debug evidence that must be kept**: `.dbg/`, gitignored, with purpose and retention period stated in the delivery notes.
 - **Runtime data and heavy artifacts**: gitignored but **not** deletable without approval (databases, uploads, caches, model weights, local build output needed by a running service).
 - **Environments where deletion is impossible or risky**: read-only mounts, CI, files locked by a running process or a sync client — never force it; quarantine to `.trash/` or just report.
@@ -134,6 +134,6 @@ For an already chaotic project, **never** start a big-bang cleanup or a rewrite.
 ## Reference Resources
 
 - Full anti-pattern catalogue with symptoms, impact and prevention: [references/anti-patterns.md](references/anti-patterns.md)
-- Root allowlist policy, layout templates per ecosystem, `.gitignore` baseline, `.fkillignore`, naming rules, document templates, rename protocol: [references/layout-and-naming.md](references/layout-and-naming.md)
+- Root allowlist policy, layout templates per ecosystem, `.gitignore` baseline, `.fskillignore`, naming rules, document templates, rename protocol: [references/layout-and-naming.md](references/layout-and-naming.md)
 - Detailed workflow, delivery gate, takeover protocol, cleanup order, risk levels, audit report template, exception matrix, boundary Q&A: [references/workflow-and-exceptions.md](references/workflow-and-exceptions.md)
-- Read-only auditor: `python <skill-dir>/scripts/fkill_audit.py <project-path> [--json] [--max-examples N] [--fail-on high|medium|low|never]` (modules: `fkill_rules.py`, `fkill_scan.py`, `fkill_gitchecks.py`). `<skill-dir>` is where **this skill** is installed (e.g. `~/.qoder/skills/fkill`) — the script is *not* inside the audited project, so an absolute path is required whenever the working directory is the project. Needs Python 3.8+ and `git`; no third-party packages. If Python is unavailable, the auditor is optional: run the manual git commands in [references/workflow-and-exceptions.md](references/workflow-and-exceptions.md) and walk the checklists above — the rules are the requirement, the script is a convenience.
+- Read-only auditor: `python <skill-dir>/scripts/fskill_audit.py <project-path> [--json] [--max-examples N] [--fail-on high|medium|low|never]` (modules: `fskill_rules.py`, `fskill_scan.py`, `fskill_gitchecks.py`). `<skill-dir>` is where **this skill** is installed (e.g. `~/.qoder/skills/fskill`) — the script is *not* inside the audited project, so an absolute path is required whenever the working directory is the project. Needs Python 3.8+ and `git`; no third-party packages. If Python is unavailable, the auditor is optional: run the manual git commands in [references/workflow-and-exceptions.md](references/workflow-and-exceptions.md) and walk the checklists above — the rules are the requirement, the script is a convenience.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""fkill_scan.py - filesystem scanner for fkill_audit (read-only).
+"""fskill_scan.py - filesystem scanner for fskill_audit (read-only).
 
 Walks a project tree and reports folder-hygiene findings. Git-index checks live
-in fkill_gitchecks.GitChecksMixin; pattern tables live in fkill_rules.
+in fskill_gitchecks.GitChecksMixin; pattern tables live in fskill_rules.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ import json
 import os
 import re
 
-from fkill_gitchecks import GitChecksMixin
-from fkill_rules import (
+from fskill_gitchecks import GitChecksMixin
+from fskill_rules import (
     ALLOWED_SCRATCH,
     BINARY_EXTS,
     BUILD_LIKE_RE,

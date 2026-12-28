@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fkill_rules.py - pattern tables, category metadata and helpers for fkill_audit.
+"""fskill_rules.py - pattern tables, category metadata and helpers for fskill_audit.
 
 Pure data + small pure functions. No filesystem mutation, no CLI.
 Kept ASCII-only on purpose (the skill ships English text only).
@@ -13,7 +13,7 @@ import re
 import subprocess
 from collections import OrderedDict
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 
 # --------------------------------------------------------------------------- #
 # Directory classification
@@ -127,7 +127,7 @@ KNOWN_ROOT_DOTFILE_RE = re.compile(
     r"|.*rc\.(js|cjs|mjs|json|ya?ml|toml)|dockerignore|docker-sync.*"
     r"|pre-commit-config\.ya?ml|coveragerc|flake8|pylintrc|isort\.cfg|ruff\.toml"
     r"|clang-format|clang-tidy|htaccess|travis\.yml|browserslistrc|jshintrc"
-    r"|jscsrc|tern-project|fkillignore|DS_Store|.*\.example|.*\.sample"
+    r"|jscsrc|tern-project|fskillignore|DS_Store|.*\.example|.*\.sample"
     r"|.*\.template|.*\.dist)$", re.I)
 HIDDEN_SCRATCH_RE = re.compile(
     r"^\..*(\.(ps1|sh|bash|zsh|bat|cmd|exp|py|pl|rb|log|out|tmp|temp|bak"
@@ -621,7 +621,7 @@ def is_allowed_root_name(name: str, config) -> bool:
 
 
 # --------------------------------------------------------------------------- #
-# .fkillignore
+# .fskillignore
 # --------------------------------------------------------------------------- #
 
 class IgnoreConfig:
@@ -633,7 +633,7 @@ class IgnoreConfig:
         self.loaded = False
 
     def load(self, root: str):
-        path = os.path.join(root, ".fkillignore")
+        path = os.path.join(root, ".fskillignore")
         if not os.path.isfile(path):
             return
         self.loaded = True

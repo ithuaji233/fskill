@@ -1,6 +1,6 @@
 # Anti-Patterns Catalogue
 
-This is fkill's master list of symptoms (29 categories), distilled from read-only surveys of real AI-assisted development workspaces: a multi-service repo with ~50 top-level directories, 19,000 tracked files, a 1 GB `.git` and tens of GB of residue; reverse-engineering / mobile-analysis folders with bundled JDK/Ghidra/Python toolchains; and ordinary single-project folders — **many of which were not git repositories at all**. All example names below are generic illustrations, not real project paths.
+This is fskill's master list of symptoms (29 categories), distilled from read-only surveys of real AI-assisted development workspaces: a multi-service repo with ~50 top-level directories, 19,000 tracked files, a 1 GB `.git` and tens of GB of residue; reverse-engineering / mobile-analysis folders with bundled JDK/Ghidra/Python toolchains; and ordinary single-project folders — **many of which were not git repositories at all**. All example names below are generic illustrations, not real project paths.
 
 Rough grouping: **1-8** where things are put, **9-14** naming / docs / repo boundaries / process, **15-24** what shows up only in the git index, on disk, in agent workflows or inside file content, **25-29** gaps found in localized, non-git and RE workspaces, plus ignore rules that silently drop source.
 
@@ -195,7 +195,7 @@ Severity: **[H]** high (security / size / irreversible risk), **[M]** medium (ma
 - Using `git clean -fdx`, `git reset --hard` or `git checkout -- .` to "tidy up", destroying the user's uncommitted work
 - Starting a fresh structure without reading the handoff document when taking over
 
-**Prevention**: follow fkill Phases 0-4; confirm before any deletion/move; scratch only in `.tmp/`; no destructive git commands (R13); stop what you started (R14); run the delivery gate and the audit script at wrap-up.
+**Prevention**: follow fskill Phases 0-4; confirm before any deletion/move; scratch only in `.tmp/`; no destructive git commands (R13); stop what you started (R14); run the delivery gate and the audit script at wrap-up.
 
 ---
 
@@ -206,7 +206,7 @@ Severity: **[H]** high (security / size / irreversible risk), **[M]** medium (ma
 - Handoff docs not updated; successors cannot find entry points, commands or deployment locations
 - Tracked junk and `.gitignore` stay inconsistent for months
 
-**Prevention**: Phase 3 delivery gate + `python <skill-dir>/scripts/fkill_audit.py .` + update `HANDOFF.md`.
+**Prevention**: Phase 3 delivery gate + `python <skill-dir>/scripts/fskill_audit.py .` + update `HANDOFF.md`.
 
 ---
 

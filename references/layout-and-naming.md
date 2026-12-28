@@ -1,6 +1,6 @@
 # Layout, Naming & Templates
 
-This file holds the operational details behind fkill: the root allowlist policy and `.fkillignore`, standard layout templates per ecosystem, the `.gitignore` baseline, naming rules, README / HANDOFF / workspace-index / debug-record templates, the rename protocol, platform notes and the audit tool reference.
+This file holds the operational details behind fskill: the root allowlist policy and `.fskillignore`, standard layout templates per ecosystem, the `.gitignore` baseline, naming rules, README / HANDOFF / workspace-index / debug-record templates, the rename protocol, platform notes and the audit tool reference.
 
 ---
 
@@ -11,7 +11,7 @@ The rule is a **policy, not a fixed file list**: a project root may contain only
 | Category | Allowed examples |
 |---|---|
 | Entry docs | `README.md`, `README.<lang>.md`, `HANDOFF.md`, `LICENSE*`, `COPYING`, `NOTICE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CODEOWNERS`, `CITATION.cff`, `llms.txt` |
-| Agent entry files (shared, intentional) | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QODER.md`, `CURSOR.md`, `WINDSURF.md`, `COPILOT.md`, `SKILL.md`, `.cursorrules`, `.fkillignore` |
+| Agent entry files (shared, intentional) | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QODER.md`, `CURSOR.md`, `WINDSURF.md`, `COPILOT.md`, `SKILL.md`, `.cursorrules`, `.fskillignore` |
 | Git / editor / tool dotfiles | `.gitignore`, `.gitattributes`, `.gitmodules`, `.editorconfig`, `.nvmrc`, `.node-version`, `.python-version`, `.tool-versions`, `.ruby-version`, `.env.example`, `.env.sample`, `.prettierrc*`, `.eslintrc*`, `.dockerignore`, `.npmrc`, `.yarnrc*`, `.golangci.yml`, `.pre-commit-config.yaml`, `.coveragerc`, `.flake8`, `.pylintrc`, `.ruff.toml` |
 | Dependency manifests & locks | `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `yarn.lock`, `bun.lockb`, `deno.json`, `requirements*.txt`, `pyproject.toml`, `setup.py`, `setup.cfg`, `Pipfile`, `poetry.lock`, `uv.lock`, `environment.yml`, `go.mod`, `go.sum`, `go.work`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `pubspec.yaml`, `composer.json`, `Gemfile`, `pom.xml`, `build.gradle(.kts)`, `settings.gradle(.kts)`, `build.sbt`, `deps.edn`, `mix.exs`, `Package.swift`, `Podfile`, `*.csproj`, `*.sln`, `global.json`, `nuget.config` |
 | Build / tool / CI / platform configs | `tsconfig*.json`, `jsconfig.json`, `*.config.{js,cjs,mjs,ts,json,yaml}` (vite, webpack, rollup, next, nuxt, astro, svelte, tailwind, postcss, eslint, prettier, jest, vitest, playwright, cypress, storybook, babel, electron, prisma, drizzle, commitlint, lint-staged…), `Makefile`, `justfile`, `Taskfile.yml`, `Rakefile`, `CMakeLists.txt`, `CMakePresets.json`, `meson.build`, `conanfile.*`, `vcpkg.json`, `configure.ac`, `Dockerfile*`, `Containerfile`, `docker-compose*.yml`, `compose.yml`, `docker-bake.hcl`, `Procfile`, `Jenkinsfile`, `azure-pipelines.yml`, `appveyor.yml`, `.travis.yml`, `vercel.json`, `netlify.toml`, `fly.toml`, `render.yaml`, `railway.json`, `serverless.yml`, `skaffold.yaml`, `Chart.yaml`, `values.yaml`, `kustomization.yaml`, `pulumi.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `angular.json`, `biome.json`, `melos.yaml`, `analysis_options.yaml`, `<tool>-config.js` (gatsby, rollup, …), `*.properties` (`local.properties`, `system.properties`, `sonar-project.properties`), `web.config`, `appsettings*.json`, `conftest.py`, `mkdocs.yml`, `_config.yml`, `firebase.json`, `wrangler.toml`, `book.toml`, `runtime.txt` |
@@ -21,9 +21,9 @@ Root **directories** are not restricted by name (source layout is up to the ecos
 
 Everything else — scripts, topic docs, data, images, logs, temp files, tests, binaries, ad-hoc SQL, one-off shell/expect scripts — goes into subdirectories.
 
-### 1.1 Project-specific exceptions: `.fkillignore`
+### 1.1 Project-specific exceptions: `.fskillignore`
 
-Real projects have legitimate local exceptions (a localized handoff doc, a legacy deploy guide the ops team relies on, a retained reference tree). Declare them instead of arguing with the audit. `.fkillignore` lives in the audited root, is committed, and is read by `scripts/fkill_audit.py`:
+Real projects have legitimate local exceptions (a localized handoff doc, a legacy deploy guide the ops team relies on, a retained reference tree). Declare them instead of arguing with the audit. `.fskillignore` lives in the audited root, is committed, and is read by `scripts/fskill_audit.py`:
 
 ```gitignore
 # comments start with '#'
@@ -50,7 +50,7 @@ project/
 ├── README.md            # Single entry document
 ├── HANDOFF.md           # Handoff doc (status, layout, run, conventions, change log)
 ├── .gitignore
-├── .fkillignore         # Optional: declared audit exceptions (see 1.1)
+├── .fskillignore         # Optional: declared audit exceptions (see 1.1)
 ├── <dependency manifests / build configs>
 ├── src/                 # Source code (or language convention directory)
 │   └── generated/       # Generated code, marked, never hand-edited
@@ -148,7 +148,7 @@ Each sub-project still needs its own `README.md`, `.gitignore`, `HANDOFF.md`. Ne
 | Docs site / knowledge base | `docs/`, `mkdocs.yml` or `.vitepress/` / `docusaurus.config.js`, `assets/` | `.vitepress/cache/`, `.docusaurus/`, `build/`, `_site/`, `site/` |
 | Game dev (Unity / Godot) | `Assets/{Scripts,Prefabs,Scenes}`, `Packages/`, `ProjectSettings/`; Godot: `scenes/`, `scripts/`, `project.godot` | `Library/`, `Temp/`, `Obj/`, `Build/`, `Logs/`, `.godot/`, `*.apk`, `*.unitypackage` |
 | Browser extension | `manifest.json`, `src/`, `assets/`, `_locales/`, `dist/` (built) | `dist/`, `*.zip`, `*.pem` (signing key!), `.webstore/` |
-| Skill / plugin repo (like fkill) | `SKILL.md` at root, `references/`, `scripts/`, `assets/`, `README.md`, `HANDOFF.md` | caches, `node_modules/`, test scratch |
+| Skill / plugin repo (like fskill) | `SKILL.md` at root, `references/`, `scripts/`, `assets/`, `README.md`, `HANDOFF.md` | caches, `node_modules/`, test scratch |
 | Non-code repos (design, notes, LaTeX) | `assets/` or `figures/`, `src/` or per-topic dirs, `README.md`; LaTeX: `main.tex`, `sections/`, `figures/` | LaTeX `*.aux/*.log/*.out/*.bbl/*.synctex.gz`, editor state, huge PSD/video masters |
 
 Rules that apply to every row: one canonical build output dir, dependencies via the package manager, secrets in `.env`/secret manager, generated code marked and separated, and a README + HANDOFF at each project root.
@@ -415,7 +415,7 @@ Further rules of thumb:
 - Casing: one canonical spelling per file (`README.md`, not `Readme.md` / `readme.md` mixed) — case-insensitive filesystems (Windows, macOS) hide duplicates that break on Linux.
 
 ### Documentation
-- Entry fixed as `README.md`; handoff fixed as `HANDOFF.md` (localized/legacy equivalents are tolerated when they already exist — link them from `README.md` and declare them in `.fkillignore`).
+- Entry fixed as `README.md`; handoff fixed as `HANDOFF.md` (localized/legacy equivalents are tolerated when they already exist — link them from `README.md` and declare them in `.fskillignore`).
 - Topic docs: `docs/architecture.md`, `docs/api-contract.md`, `docs/deploy.md`, `docs/sql-schema.md`.
 - Troubleshooting records: `docs/debug/YYYY-MM-DD-<topic>.md`; plans and one-shot reports: `docs/plans/`.
 - Keep one doc per topic; when a new doc supersedes an old one, merge and delete (or move the old one to `archive/` with a note) — never keep both.
@@ -473,7 +473,7 @@ Key directories and file responsibilities, including entry points and the paths 
 Only state "where config files live and which variable names exist"; **never real values**; say who holds keys and how to request them.
 
 ## 5. Development Conventions
-Naming, directory rules, script usage, test commands, branch/commit conventions, declared `.fkillignore` exceptions.
+Naming, directory rules, script usage, test commands, branch/commit conventions, declared `.fskillignore` exceptions.
 
 ## 6. Do Not Touch
 Deployed paths, third-party / vendored trees, runtime data (databases, uploads), legacy modules still in use, and why.
@@ -569,15 +569,15 @@ See [HANDOFF.md](HANDOFF.md). New projects go under `apps/` / `services/` / `pac
 
 ## 9. Audit Tool Reference
 
-`python scripts/fkill_audit.py <path> [--json] [--max-examples N] [--fail-on never|high|medium|low]`
+`python scripts/fskill_audit.py <path> [--json] [--max-examples N] [--fail-on never|high|medium|low]`
 
 - **Requires Python 3.8+ and `git` on `PATH`; no third-party packages.** `python3` / `py -3` work the same way. If Python is unavailable, the tool is optional — fall back to the manual commands in the takeover protocol (`git status --porcelain -z`, `git ls-files`, `git ls-files -ci --exclude-standard`, `git count-objects -vH`) plus the checklists in this file.
-- **The script lives in the skill directory, not in the project being audited.** Pass the project as the `path` argument and reference the script by its installed location, e.g. `python ~/.qoder/skills/fkill/scripts/fkill_audit.py /path/to/project` (PowerShell: `python "$HOME\.qoder\skills\fkill\scripts\fkill_audit.py" D:\proj`). The `scripts/` folder must stay intact — the entry point imports its three siblings from its own directory.
+- **The script lives in the skill directory, not in the project being audited.** Pass the project as the `path` argument and reference the script by its installed location, e.g. `python ~/.qoder/skills/fskill/scripts/fskill_audit.py /path/to/project` (PowerShell: `python "$HOME\.qoder\skills\fskill\scripts\fskill_audit.py" D:\proj`). The `scripts/` folder must stay intact — the entry point imports its three siblings from its own directory.
 - Read-only: filesystem + git metadata (`ls-files`, `status`, `count-objects`, `rev-parse`). It never writes, moves or deletes.
 - Works on a repo root or on a sub-directory of a repo (git checks are scoped to the target; the report says so).
-- Honors `.fkillignore` (see 1.1); prints a line when a config file was loaded.
+- Honors `.fskillignore` (see 1.1); prints a line when a config file was loaded.
 - `--fail-on high` is the recommended delivery-gate / CI setting (exit 1 on any HIGH finding); the default `never` keeps it advisory.
-- Modules: `fkill_rules.py` (patterns + category metadata + `.fkillignore`), `fkill_scan.py` (filesystem scanner), `fkill_gitchecks.py` (git index checks), `fkill_audit.py` (CLI + rendering).
+- Modules: `fskill_rules.py` (patterns + category metadata + `.fskillignore`), `fskill_scan.py` (filesystem scanner), `fskill_gitchecks.py` (git index checks), `fskill_audit.py` (CLI + rendering).
 
 Finding categories by severity:
 

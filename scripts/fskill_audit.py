@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""fkill_audit.py - read-only project folder hygiene auditor for the fkill skill.
+"""fskill_audit.py - read-only project folder hygiene auditor for the fskill skill.
 
 Usage:
-    python scripts/fkill_audit.py [path] [--json] [--max-examples N] [--fail-on LEVEL]
+    python scripts/fskill_audit.py [path] [--json] [--max-examples N] [--fail-on LEVEL]
 
 The script only reads the filesystem and git metadata. It never modifies,
 moves or deletes anything. Exit code is 0 unless --fail-on is triggered
 (2 when the target path is not a directory).
 
-Optional project config: a `.fkillignore` file in the audited root.
+Optional project config: a `.fskillignore` file in the audited root.
 
     # comment                       -> ignored line
     docs/legacy/**                  -> exclude this path from all findings
@@ -16,9 +16,9 @@ Optional project config: a `.fkillignore` file in the audited root.
     @allow-root DEPLOY.md           -> extra file name allowed in a project root
 
 Modules:
-    fkill_rules.py      pattern tables, category metadata, helpers, .fkillignore
-    fkill_scan.py       filesystem scanner (Auditor)
-    fkill_gitchecks.py  git index / repository checks (mixin used by Auditor)
+    fskill_rules.py      pattern tables, category metadata, helpers, .fskillignore
+    fskill_scan.py       filesystem scanner (Auditor)
+    fskill_gitchecks.py  git index / repository checks (mixin used by Auditor)
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ import json
 import os
 import sys
 
-from fkill_rules import FAIL_RANK, SEV_RANK, VERSION, human_size
-from fkill_scan import Auditor
+from fskill_rules import FAIL_RANK, SEV_RANK, VERSION, human_size
+from fskill_scan import Auditor
 
 
 def render_text(root: str, stats: dict, findings: list) -> str:
@@ -38,7 +38,7 @@ def render_text(root: str, stats: dict, findings: list) -> str:
         summary[f["severity"]] = summary.get(f["severity"], 0) + 1
 
     lines = [
-        f"fkill audit v{VERSION} - {root}",
+        f"fskill audit v{VERSION} - {root}",
         f"Scanned {stats.get('dirs', 0)} directories, {stats.get('files', 0)} files "
         f"(dependencies / generated / scratch dirs skipped).",
     ]
@@ -87,7 +87,7 @@ def run_audit(root: str, max_examples: int) -> Auditor:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        description="fkill audit - read-only project folder hygiene auditor.")
+        description="fskill audit - read-only project folder hygiene auditor.")
     parser.add_argument("path", nargs="?", default=".", help="project directory to audit (default: .)")
     parser.add_argument("--json", action="store_true", help="output machine-readable JSON")
     parser.add_argument("--max-examples", type=int, default=8, help="max examples per finding (default: 8)")
@@ -97,7 +97,7 @@ def main(argv=None) -> int:
 
     root = os.path.abspath(args.path)
     if not os.path.isdir(root):
-        print(f"fkill audit: not a directory: {root}", file=sys.stderr)
+        print(f"fskill audit: not a directory: {root}", file=sys.stderr)
         return 2
 
     if hasattr(sys.stdout, "reconfigure"):
@@ -111,7 +111,7 @@ def main(argv=None) -> int:
 
     if args.json:
         payload = {
-            "tool": "fkill_audit",
+            "tool": "fskill_audit",
             "version": VERSION,
             "root": root,
             "stats": auditor.stats,
@@ -124,7 +124,7 @@ def main(argv=None) -> int:
     else:
         if auditor.config.loaded:
             rules, extra = auditor.config.counts
-            print(f"# .fkillignore loaded ({rules} ignore rules, {extra} root allowlist entries)")
+            print(f"# .fskillignore loaded ({rules} ignore rules, {extra} root allowlist entries)")
         print(render_text(root, auditor.stats, findings), end="")
 
     if args.fail_on != "never":
